@@ -1,0 +1,12 @@
+/* ภาพท่า */
+.fig { display: block; width: 100%; height: auto; margin: 0; }
+.fig * { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fig .ground { stroke: #bcc5bb; stroke-width: 2; }
+.fig .solid { fill: #cfd6cc; } .fig .mat { fill: #e2e9dc; } .fig .towel { fill: #d79a3c; }
+.fig .post { stroke: #c3cbc1; stroke-width: 4; } .fig .thin { stroke-width: 2.5; } .fig .bar { stroke: #5f7168; stroke-width: 5; }
+.fig .dotbar { fill: #5f7168; } .fig .ringp { stroke: #b0793a; stroke-width: 4; } .fig .arc { stroke: #9db59f; stroke-width: 2; stroke-dasharray: 3 6; } .fig .bandp { stroke: #d79a3c; stroke-width: 3; }
+.fig .torso { stroke: #4b8a67; stroke-width: 17; } .fig .shirt { fill: #4b8a67; stroke: #4b8a67; stroke-width: 7; }
+.fig .arm { stroke: #d3a27f; stroke-width: 7; } .fig .leg { stroke: #2d3b35; stroke-width: 9; } .fig .shoe { stroke: #17201c; stroke-width: 6; }
+.fig .arm.far { stroke: #bfa594; } .fig .leg.far { stroke: #8b9c94; } .fig .shoe.far { stroke: #72827a; }
+.fig .skin { fill: #d9ab89; } .fig .hair { fill: #22302a; }
+.fig .arrow { stroke: #d9541e; stroke-width: 3.5; } .fig .halo { stroke: #f1f4ee; stroke-width: 8; }

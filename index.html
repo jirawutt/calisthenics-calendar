@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ปฏิทิน Calisthenics</title>
+<meta name="description" content="จัดตารางฝึก calisthenics ตามระดับและอุปกรณ์ที่มี">
+<meta name="theme-color" content="#f4f5f0">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="figures.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="tip" role="status" hidden></div>
+<dialog id="ask"><p></p><form method="dialog"><button value="no" class="btn">ยกเลิก</button><button value="yes" class="btn primary"></button></form></dialog>
+<dialog id="how" aria-label="วิธีทำ"></dialog>
+<noscript>แอปนี้ต้องเปิดใช้ JavaScript</noscript>
+<script src="js/data.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/poses.js"></script>
+<script src="js/howto.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
