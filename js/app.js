@@ -1,7 +1,7 @@
 (() => {
 const { LEVELS, EQUIPMENT, TRACKS, SESSIONS, DURATIONS, WARMUP, COOLDOWN } = globalThis.CaliData;
 const L = globalThis.CaliLogic, HOW = globalThis.CaliHow, { POSES, figure, at, withArrows } = globalThis.CaliPoses;
-const KEY = 'calisthenics-calendar';
+const KEY = 'calisthenics-calendar', VERSION = self.CALI_VERSION;
 
 const DAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], WEEK = [1, 2, 3, 4, 5, 6, 0];
 const DAYS_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
@@ -181,6 +181,30 @@ const adviceHTML = list => list.map(({ a, ex, to }) => `
   ${a === 'up' ? `${ex.name} ถึงเป้าครบทุกเซต 2 ครั้งติดกัน` : `${ex.name} ยังไม่ถึงเป้าขั้นต่ำ 2 ครั้งติดกัน`}</p>
   ${btn(`เปลี่ยนเป็น ${to.name}`, 'setcur', to.id, '', `data-key="adv-${to.id}"`)}</div>`).join('');
 
+// ---------- เวอร์ชัน ----------
+const update = { state: '', latest: '' }; // state: '' | checking | latest | new | offline
+const online = location.protocol.startsWith('http');
+function versionHTML() {
+  const t = { checking: 'กำลังตรวจ...', latest: 'เป็นเวอร์ชันล่าสุด', new: `มีเวอร์ชัน ${update.latest} แล้ว`, offline: 'ตรวจไม่ได้ เพราะไม่มีเน็ต' }[update.state] || '';
+  return `เวอร์ชัน ${VERSION}${t ? `, ${t}` : ''}`;
+}
+const updateHTML = () => (update.state === 'new' ? `<div class="advice"><p><b>มีเวอร์ชันใหม่ ${update.latest}</b><br>ตอนนี้ใช้ ${VERSION} อยู่ ประวัติการฝึกจะยังอยู่ครบ</p>${btn('อัปเดตเลย', 'reload', '', 'primary')}</div>` : '');
+async function checkUpdate() {
+  if (!online || update.state === 'checking') return;
+  const before = update.state;
+  update.state = 'checking'; showVersion();
+  try {
+    const res = await fetch('js/version.js', { cache: 'no-store' });
+    const v = res.ok && /CALI_VERSION = '(\d+\.\d+\.\d+)'/.exec(await res.text())?.[1];
+    if (!v) throw new Error('no version');
+    update.latest = v; update.state = v === VERSION ? 'latest' : 'new';
+  } catch { update.state = before === 'new' ? 'new' : 'offline'; }
+  if (update.state === 'new' && before !== 'new' && state.profile && !state.active && !ui.summary) render();
+  else showVersion();
+}
+function showVersion() { document.querySelectorAll('.version').forEach(e => { e.textContent = versionHTML(); }); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+
 // ---------- หน้า: เริ่มใช้งาน ----------
 const viewSetup = () => `<main class="setup">
   <h1>ปฏิทิน Calisthenics</h1>
@@ -190,6 +214,7 @@ const viewSetup = () => `<main class="setup">
   ${btn('สร้างตารางฝึก', 'create', '', 'primary big')}
   <p class="hint">ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น หากมีอาการบาดเจ็บหรือโรคประจำตัว ควรปรึกษาแพทย์ก่อนเริ่มฝึก</p>
   <label class="btn file">นำเข้าข้อมูลสำรอง<input type="file" accept="application/json,.json" data-key="import"></label>
+  <p class="version">${versionHTML()}</p>
 </main>`;
 
 const message = () => `<p class="msg" role="status">${ui.message}</p>`;
@@ -235,7 +260,7 @@ function viewHome() {
   <div class="split"><section class="card calcard"><div class="monthbar"><h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2>
       <div>${btn('‹', 'month', -1, 'icon', 'aria-label="เดือนก่อน"')}${btn('วันนี้', 'month', 0)}${btn('›', 'month', 1, 'icon', 'aria-label="เดือนถัดไป"')}</div></div>
     <div class="cal dow" aria-hidden="true">${WEEK.map(d => `<span>${DAYS[d]}</span>`).join('')}</div><div class="cal">${cells}</div></section>
-  <section class="card" id="day">${dayBody(ui.day)}</section></div>`;
+  <section class="card" id="day">${dayBody(ui.day)}</section></div><p class="version foot">${versionHTML()}</p>`;
 }
 
 // ---------- หน้า: ลำดับท่า ----------
@@ -307,7 +332,9 @@ const viewSettings = () => `<header><h1>ตั้งค่า</h1></header>${mes
     <p class="hint">ความก้าวหน้านับจากวันนี้ไป 12 สัปดาห์ เปลี่ยนวันเริ่มแล้วประวัติการฝึกยังอยู่ครบ</p></fieldset>
   <fieldset><legend>ระหว่างฝึก</legend><label class="opt"><input type="checkbox" name="sound" data-key="sound" ${state.sound ? 'checked' : ''}><span><b>เสียงเตือน</b><small>ดังเมื่อครบเวลาพักหรือค้างท่าถึงเป้า</small></span></label></fieldset>
   <fieldset><legend>ข้อมูลของคุณ</legend><p class="hint">ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์จะหายไป ควรสำรองเป็นไฟล์ไว้เป็นระยะ</p>
-  <div class="row">${btn('บันทึกไฟล์สำรอง', 'export')}<label class="btn file">นำเข้าข้อมูลสำรอง<input type="file" accept="application/json,.json" data-key="import"></label>${btn('ลบข้อมูลทั้งหมด', 'reset', '', 'danger')}</div></fieldset>`;
+  <div class="row">${btn('บันทึกไฟล์สำรอง', 'export')}<label class="btn file">นำเข้าข้อมูลสำรอง<input type="file" accept="application/json,.json" data-key="import"></label>${btn('ลบข้อมูลทั้งหมด', 'reset', '', 'danger')}</div></fieldset>
+  <fieldset><legend>เวอร์ชันของแอป</legend><p class="version" role="status">${versionHTML()}</p>
+  ${online ? `<div class="row">${btn('ตรวจหาอัปเดต', 'check')}</div>` : ''}</fieldset>`;
 
 // ---------- โหมดฝึก ----------
 const lastSets = exId => L.history(exId, state.logs).at(-1)?.sets;
@@ -431,6 +458,8 @@ const actions = {
   start(d) { start(d); return true; },
   day(d) { ui.day = d; if (innerWidth < 900) requestAnimationFrame(() => $('#day')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); },
   how(id) { showHow(id); return 'keep'; },
+  check() { checkUpdate(); return 'keep'; },
+  reload() { location.reload(); return 'keep'; },
   play() { paused = !paused; document.querySelectorAll('.play').forEach(b => { b.textContent = playLabel(); }); startAnims(); return 'keep'; },
   renew() { state.program = { start: today() }; },
   month(n) {
@@ -544,7 +573,7 @@ function render(toTop = false) {
   tip.hidden = true;
   const warn = saveError ? '<p class="warn" role="alert">บันทึกลงเบราว์เซอร์นี้ไม่ได้ อาจเพราะพื้นที่เต็มหรืออยู่ในโหมดส่วนตัว ข้อมูลจะหายเมื่อปิดหน้า</p>' : '';
   app.innerHTML = warn + (!state.profile ? viewSetup() : state.active ? viewWorkout() : log ? viewSummary(log)
-    : `<header class="brand"><img src="icons/icon.svg" alt="" width="48" height="48"><div><b>Calisthenics</b><small>ปฏิทินฝึกส่วนตัว 12 สัปดาห์ ครั้งละ ${state.profile.minutes} นาที</small></div><nav aria-label="เมนูหลัก">${TABS.map(([id, n]) => `<button type="button" data-act="tab" data-arg="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav></header><main>${VIEWS[ui.tab]()}</main>`);
+    : `<header class="brand"><img src="icons/icon.svg" alt="" width="48" height="48"><div><b>Calisthenics</b><small>ปฏิทินฝึกส่วนตัว 12 สัปดาห์ ครั้งละ ${state.profile.minutes} นาที</small></div><nav aria-label="เมนูหลัก">${TABS.map(([id, n]) => `<button type="button" data-act="tab" data-arg="${id}" ${ui.tab === id ? 'aria-current="page"' : ''}>${n}</button>`).join('')}</nav></header><main>${updateHTML()}${VIEWS[ui.tab]()}</main>`);
   if (chips && $('.chips')) $('.chips').scrollLeft = chips;
   if (sel) app.querySelector(sel)?.focus({ preventScroll: true });
   if (toTop) scrollTo(0, 0);
@@ -558,5 +587,6 @@ let shown = today();
 setInterval(() => { if (today() !== shown) { shown = today(); ui.day = shown; setMonth(shown); if (!state.active) render(); } }, 30000);
 
 render();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+checkUpdate();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 })();
