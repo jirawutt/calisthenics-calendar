@@ -160,7 +160,12 @@ function showHow(id) {
   d.scrollTop = 0;
   clockAt = 0; startAnims();
 }
-$('#how').addEventListener('close', () => { $('#how').innerHTML = ''; });
+// แตะนอกกรอบเพื่อปิด
+$('#how').addEventListener('click', e => {
+  const d = $('#how'), r = d.getBoundingClientRect();
+  if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+});
+$('#how').addEventListener('close', () => { if (!$('#how').open) $('#how').innerHTML = ''; });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') startAnims(); });
 
 function advices() {

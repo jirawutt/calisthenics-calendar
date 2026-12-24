@@ -80,7 +80,7 @@ dialog::backdrop { background: rgb(0 0 0 / .5); } dialog form { display: flex; j
 .blue { background: #e0e8fc; color: #2f4688; } .lime { background: #dcefb0; color: #3c5312; } .amber { background: #fbe5c0; color: #6f4708; } .purple { background: #ebdffa; color: #5f3691; }
 
 /* ดูท่า */
-#how { max-width: 660px; border-radius: 20px; max-height: 92dvh; overflow-y: auto; } #how form { justify-content: space-between; align-items: center; margin: 0 0 14px; } #how h2 { font-size: 1.4rem; } #how h3 { margin-top: 16px; }
+#how { max-width: 660px; border-radius: 20px; max-height: 92dvh; overflow-y: auto; } #how { padding-top: 0; overscroll-behavior: contain; } #how form { position: sticky; top: 0; z-index: 1; justify-content: space-between; align-items: center; margin: 0 -24px 14px; padding: 14px 24px 10px; background: var(--surface); border-bottom: 1px solid var(--line); } #how form .btn { flex: none; } #how h2 { font-size: 1.4rem; } #how h3 { margin-top: 16px; }
 .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .figs > * { background: #f1f4ee; border: 1px solid var(--line); border-radius: 12px; } figure { padding-bottom: 8px; margin: 0; } figure .fig { max-width: none; } figcaption { text-align: center; font-weight: 600; font-size: .9rem; line-height: 1.4; padding: 0 6px; }
 .figs.one { grid-template-columns: minmax(0, 420px); justify-content: center; } .play { font-size: .9rem; } #how .row { margin-top: 4px; }
 .steps { list-style: decimal; padding-left: 1.4em; margin-top: 6px; } .steps li { padding: 4px 0; } .caution { background: var(--wash); border-radius: 12px; padding: 12px 16px; margin-top: 14px; }
