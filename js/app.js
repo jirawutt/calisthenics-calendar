@@ -1,6 +1,6 @@
 (() => {
 const { LEVELS, EQUIPMENT, TRACKS, SESSIONS, DURATIONS, WARMUP, COOLDOWN } = globalThis.CaliData;
-const L = globalThis.CaliLogic, HOW = globalThis.CaliHow, { POSES, figure, at, withArrows } = globalThis.CaliPoses;
+const L = globalThis.CaliLogic, HOW = globalThis.CaliHow, GEAR = globalThis.CaliEquip, { POSES, figure, at, withArrows } = globalThis.CaliPoses;
 const KEY = 'calisthenics-calendar', VERSION = self.CALI_VERSION;
 
 const DAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -74,7 +74,7 @@ function profileForm(p) {
   </fieldset>
   <fieldset><legend>อุปกรณ์ที่มี</legend>
     <p class="hint">ไม่เลือกเลยก็ได้ แอปจะใช้ท่าที่ทำกับพื้นและผนัง</p>
-    <div class="optgrid">${EQUIPMENT.map(e => `<label class="opt"><input type="checkbox" name="equipment" value="${e.id}" data-key="eq-${e.id}" ${p.equipment.includes(e.id) ? 'checked' : ''}><span><b>${e.name}</b><small>${e.desc}</small></span></label>`).join('')}</div>
+    <div class="optgrid">${EQUIPMENT.map(e => `<div class="gearopt"><label class="opt"><input type="checkbox" name="equipment" value="${e.id}" data-key="eq-${e.id}" ${p.equipment.includes(e.id) ? 'checked' : ''}><span><b>${e.name}</b><small>${e.desc}</small></span></label><button type="button" class="thumb" data-act="gear" data-arg="${e.id}" aria-label="ดูภาพ ${e.name}">${GEAR[e.id].art}<b>ดูภาพ</b></button></div>`).join('')}</div>
   </fieldset>
   <fieldset><legend>วันฝึกความแข็งแรง</legend>
     <p class="hint">เลือกได้ 1 ถึง 6 วัน ให้เหลือวันพักอย่างน้อย 1 วัน</p>${dayPicker('days', p.days)}
@@ -149,13 +149,31 @@ function animHTML(id) {
 function showHow(id) {
   const h = HOW[id], x = POSES[id], name = L.exById[id]?.name || (id === 'warmup' ? 'Warm-up' : 'Cool-down');
   const fig = (p, c) => `<figure>${figure(p, x.props)}<figcaption>${c}</figcaption></figure>`;
-  const d = $('#how'), moves = !!at(x, 0);
-  d.innerHTML = `<form method="dialog"><h2>${name}</h2><button class="btn icon" aria-label="ปิด">×</button></form>
-    ${moves ? `${animHTML(id)}<h3>จุดเริ่มและจุดจบ</h3>` : ''}
+  const moves = !!at(x, 0);
+  openSheet(name, `${moves ? `${animHTML(id)}<h3>จุดเริ่มและจุดจบ</h3>` : ''}
     <div class="figs">${fig(withArrows(x), `${moves ? '1. ' : ''}${h.captions[0]}`)}${fig(x.b, `${moves ? '2. ' : ''}${h.captions[1]}`)}</div>
     <p class="hint">${moves ? 'ลูกศรบอกทิศที่เคลื่อน ' : ''}ภาพแสดงตำแหน่งร่างกายโดยประมาณ</p>
     <h3>วิธีทำทีละขั้น</h3><ol class="steps">${h.steps.map(t => `<li>${t}</li>`).join('')}</ol>
-    <p class="caution"><b>ข้อควรระวัง</b><br>${h.warn}</p>`;
+    <p class="caution"><b>ข้อควรระวัง</b><br>${h.warn}</p>`);
+}
+
+function showGear(id) {
+  const e = EQUIPMENT.find(x => x.id === id), g = GEAR[id];
+  const uses = TRACKS.flatMap(t => t.steps).filter(s => s.req.some(all => all.includes(id)));
+  openSheet(e.name, `<p class="hint">${e.desc}</p>
+    <div class="figs"><figure>${g.art}<figcaption>${g.cap}</figcaption></figure>
+      <figure><div data-anim="${g.demo}"></div><figcaption>ตอนใช้งาน: ${L.exById[g.demo].name}</figcaption></figure></div>
+    <div class="row center">${btn(playLabel(), 'play', '', 'quiet play')}</div>
+    <h3>วิธีเลือก</h3><ul class="steps dots">${g.pick.map(t => `<li>${t}</li>`).join('')}</ul>
+    <p class="caution"><b>ข้อควรระวัง</b><br>${g.warn}</p>
+    <h3>ใช้ได้กับ ${uses.length} ท่า</h3><p>${uses.map(s => s.name).join(', ')}</p>`);
+}
+
+// หน้าต่างรายละเอียด ใช้ร่วมกันทั้งท่าและอุปกรณ์
+function openSheet(title, html) {
+  const d = $('#how');
+  d.setAttribute('aria-label', title);
+  d.innerHTML = `<form method="dialog"><h2>${title}</h2><button class="btn icon" aria-label="ปิด">×</button></form>${html}`;
   if (!d.open) d.showModal();
   d.scrollTop = 0;
   clockAt = 0; startAnims();
@@ -266,7 +284,7 @@ function viewHome() {
 // ---------- หน้า: ลำดับท่า ----------
 function viewLadder() {
   const t = L.trackById[ui.track], cur = L.currentExercise(t.id, state), eq = state.profile.equipment;
-  const eqName = id => EQUIPMENT.find(e => e.id === id).name;
+  const eqName = id => `<button type="button" class="link" data-act="gear" data-arg="${id}">${EQUIPMENT.find(e => e.id === id).name}</button>`;
   const ci = cur ? t.steps.findIndex(s => s.id === cur.id) : -1;
   return `<header><h1>ลำดับท่า</h1><p class="lead">ทำถึงเป้าบนครบทุกเซต 2 ครั้งติดกัน แล้วค่อยขยับไปท่าถัดไป</p></header>
   <div class="chips">${TRACKS.map(x => btn(x.name, 'track', x.id, 'chip', `aria-pressed="${x.id === t.id}"`)).join('')}</div>
@@ -458,6 +476,7 @@ const actions = {
   start(d) { start(d); return true; },
   day(d) { ui.day = d; if (innerWidth < 900) requestAnimationFrame(() => $('#day')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); },
   how(id) { showHow(id); return 'keep'; },
+  gear(id) { showGear(id); return 'keep'; },
   check() { checkUpdate(); return 'keep'; },
   reload() { location.reload(); return 'keep'; },
   play() { paused = !paused; document.querySelectorAll('.play').forEach(b => { b.textContent = playLabel(); }); startAnims(); return 'keep'; },

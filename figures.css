@@ -10,3 +10,9 @@
 .fig .arm.far { stroke: #bfa594; } .fig .leg.far { stroke: #8b9c94; } .fig .shoe.far { stroke: #72827a; }
 .fig .skin { fill: #d9ab89; } .fig .hair { fill: #22302a; }
 .fig .arrow { stroke: #d9541e; stroke-width: 3.5; } .fig .halo { stroke: #f1f4ee; stroke-width: 8; }
+
+/* ภาพอุปกรณ์ */
+.gear .frame { stroke: #cfd6cc; stroke-width: 10; stroke-linecap: butt; stroke-linejoin: miter; } .gear .grip { stroke: #4d5f56; stroke-width: 8; } .gear .foam { stroke: #22302a; stroke-width: 12; }
+.gear .leg2 { stroke: #8b9c94; stroke-width: 6; } .gear .foot2 { stroke: #5f7168; stroke-width: 6; } .gear .back { opacity: .5; } .gear .dim { stroke: #d9541e; stroke-width: 3; }
+.gear .beam { stroke: #8b9c94; stroke-width: 12; } .gear .strap { stroke: #3d4d45; stroke-width: 5; } .gear .buckle { fill: #a9b5ae; } .gear .wood { stroke: #c08a4a; stroke-width: 9; }
+.gear .rubber { stroke: #d79a3c; stroke-width: 5; } .gear .wide { stroke-width: 11; }
