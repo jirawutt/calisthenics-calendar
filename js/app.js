@@ -1,5 +1,5 @@
 (() => {
-const { LEVELS, EQUIPMENT, TRACKS, SESSIONS, DURATIONS, WARMUP, COOLDOWN } = globalThis.CaliData;
+const { LEVELS, EQUIPMENT, TRACKS, SESSIONS, DURATIONS, GOALS, WARMUP, COOLDOWN } = globalThis.CaliData;
 const L = globalThis.CaliLogic, HOW = globalThis.CaliHow, GEAR = globalThis.CaliEquip, { POSES, figure, at, withArrows } = globalThis.CaliPoses;
 const KEY = 'calisthenics-calendar', VERSION = self.CALI_VERSION;
 
@@ -46,6 +46,7 @@ addEventListener('storage', e => { if (e.key === KEY) { state = load(); render()
 const ui = {
   tab: 'home', month: today().slice(0, 7), day: today(), track: 'push', chartEx: null, summary: null, message: '',
   draft: { level: 'beginner', equipment: [], days: [1, 3, 5], mobility: L.autoMobility([1, 3, 5]), minutes: 15 },
+  draftFocus: { goal: 'balance', skill: 'handstand' },
 };
 
 function ask(text, yes) {
@@ -63,11 +64,25 @@ const btn = (label, act, arg = '', cls = '', extra = '') => `<button type="butto
 const dayPicker = (name, on, off = []) => `<div class="days">${WEEK.map(i => `<label><input type="checkbox" name="${name}" value="${i}" data-key="${name}-${i}" aria-label="วัน${DAYS_FULL[i]}" ${on.includes(i) ? 'checked' : ''} ${off.includes(i) ? 'disabled' : ''}><span>${DAYS[i]}</span></label>`).join('')}</div>`;
 const howBtn = (id, name) => btn('ดูท่า', 'how', id, 'how', `aria-label="ดูวิธีทำ ${name}"`);
 
-function profileForm(p) {
+// เลือกเป้าหมายเน้น: สกิลที่ยังสูงกว่าระดับหรือไม่มีอุปกรณ์จะเลือกไม่ได้
+function goalForm(p, f) {
+  const st = { profile: p, current: state.current }, can = id => L.currentExercise(id, st);
+  const skills = TRACKS.filter(t => t.skill), noBar = f.goal === 'pull' && can('pull')?.id === 'snow-angel';
+  return `<fieldset id="goals"><legend>เป้าหมาย</legend>
+    <p class="hint">แผนกลางยังเป็นฐานเสมอ เลือกเน้นได้ทีละอย่าง เป็นรอบ 6 สัปดาห์ โดยเวลาฝึกไม่เพิ่ม</p>
+    <div class="optgrid">${GOALS.map(g => `<label class="opt"><input type="radio" name="goal" value="${g.id}" data-key="goal-${g.id}" ${f.goal === g.id ? 'checked' : ''}><span><b>${g.name}</b><small>${g.desc}</small></span></label>`).join('')}</div>
+    ${f.goal === 'skill' ? `<label class="field">สกิลที่เน้น<select data-key="skill">${skills.map(t => `<option value="${t.id}" ${f.skill === t.id ? 'selected' : ''} ${can(t.id) ? '' : 'disabled'}>${t.name}${can(t.id) ? '' : ' (ระดับหรืออุปกรณ์ยังไม่ถึง)'}</option>`).join('')}</select></label>` : ''}
+    ${f.goal === 'skill' && !can(f.skill) ? '<p class="hint">สกิลนี้ยังฝึกไม่ได้ ตอนนี้แอปจึงใช้แผนสมดุลไปก่อน</p>' : ''}
+    ${noBar ? '<p class="hint">ยังไม่มีบาร์หรือห่วง จึงได้แค่ท่านอนคว่ำเสริมหลัง ถ้าอยากดึงข้อให้ได้ ต้องมีที่โหนตัว</p>' : ''}
+  </fieldset>`;
+}
+
+function profileForm(p, f) {
   return `
   <fieldset><legend>ระดับของคุณ</legend>
     ${LEVELS.map(l => `<label class="opt"><input type="radio" name="level" value="${l.id}" data-key="lv-${l.id}" ${p.level === l.id ? 'checked' : ''}><span><b>${l.name}</b><small>${l.desc}</small></span></label>`).join('')}
   </fieldset>
+  ${goalForm(p, f)}
   <fieldset><legend>เวลาต่อครั้ง</legend>
     <p class="hint">รวม warm-up 3 นาที และ cool-down 2 นาที</p>
     <div class="optgrid three">${Object.entries(DURATIONS).map(([m, d]) => `<label class="opt"><input type="radio" name="minutes" value="${m}" data-key="mn-${m}" ${p.minutes === +m ? 'checked' : ''}><span><b>${m} นาที</b><small>${d.desc}</small></span></label>`).join('')}</div>
@@ -84,9 +99,9 @@ function profileForm(p) {
   </fieldset>`;
 }
 
-const row = (id, name, sub, num) => `<li><div><b>${name}</b><small>${sub}</small></div><span class="num">${num}</span>${howBtn(id, name)}</li>`;
+const row = (id, name, sub, num, tag = '') => `<li><div><b>${name}</b>${tag}<small>${sub}</small></div><span class="num">${num}</span>${howBtn(id, name)}</li>`;
 const planList = (items, mobility) => {
-  const rows = items.map(it => { const ex = L.exById[it.ex]; return row(ex.id, ex.name, ex.cue, `${range(ex)}${it.planned > 1 ? ` × ${it.planned}` : ''}`); }).join('');
+  const rows = items.map(it => { const ex = L.exById[it.ex]; return row(ex.id, ex.name, ex.cue, `${range(ex)}${it.planned > 1 ? ` × ${it.planned}` : ''}`, it.focus ? ' <span class="pill">เน้น</span>' : ''); }).join('');
   if (mobility) return `<ol class="plan">${rows}</ol>`;
   return `<h4>เตรียมร่างกาย</h4><ol class="plan">${row('warmup', 'Warm-up', 'เดินอยู่กับที่ หมุนข้อต่อ และสควอตเบาๆ', '3 นาที')}</ol>
     <h4>ออกกำลังกาย พักระหว่างเซต ${items[0].rest} วินาที</h4><ol class="plan">${rows}</ol>
@@ -229,7 +244,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const viewSetup = () => `<main class="setup">
   <h1>ปฏิทิน Calisthenics</h1>
   <p class="lead">บอกระดับ อุปกรณ์ และวันที่ว่าง แล้วแอปจะจัดตารางฝึกให้</p>
-  ${profileForm(ui.draft)}
+  ${profileForm(ui.draft, ui.draftFocus)}
   ${message()}
   ${btn('สร้างตารางฝึก', 'create', '', 'primary big')}
   <p class="hint">ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น หากมีอาการบาดเจ็บหรือโรคประจำตัว ควรปรึกษาแพทย์ก่อนเริ่มฝึก</p>
@@ -257,6 +272,22 @@ function dayBody(date) {
     <h2>${title}</h2><p class="hint">${logs.length ? 'ฝึกแล้ว' : type ? `ประมาณ ${L.estimateMinutes(items)} นาที ${type === 'mobility' ? 'เคลื่อนไหวเบาๆ' : ''}` : ''}</p>${body}${picker}`;
 }
 
+// การ์ดเป้าหมาย: ระหว่างรอบบอกความคืบหน้า ครบรอบแล้วสรุปผลและให้เลือกทางต่อ
+function focusHTML() {
+  const r = L.focusReport(state, today());
+  if (!r) return '';
+  const name = L.trackById[r.track].name, one = x => `${L.exById[x.ex].name} ${x.best} ${unit(L.exById[x.ex])}`;
+  const change = btn('เปลี่ยนเป้าหมาย', 'goals');
+  const result = !r.from ? 'ยังไม่มีบันทึกของท่าที่เน้นในรอบนี้' : !r.enough ? `ฝึกแล้ว 1 วัน: ${one(r.from)}` : r.better ? `${one(r.from)} → ${one(r.to)}` : `ยังเท่าเดิมที่ ${one(r.from)}`;
+  if (!r.ended) return `<section class="card focusbox"><p class="goalhead"><b>เน้น ${name}</b><span class="pill">สัปดาห์ ${r.week} / ${r.weeks}</span></p>
+    <progress max="${r.target}" value="${Math.min(r.days, r.target)}" aria-label="ความคืบหน้าของเป้าหมาย"></progress>
+    <p>ฝึกท่าที่เน้นแล้ว ${r.days} / ${r.target} วัน${r.from ? `<br>${result}` : ''}</p>${change}</section>`;
+  const tip = !r.enough ? 'ข้อมูลยังน้อยเกินไปที่จะเทียบ ลองเน้นต่ออีกรอบได้' : r.better ? 'ดีขึ้นแล้ว จะเน้นต่อหรือกลับไปแบบสมดุลก็ได้' : 'ลองกลับไปแบบสมดุลให้ร่างกายได้พัก หรือถอยไปท่าที่ง่ายกว่าหนึ่งขั้น';
+  return `<section class="card focusbox"><p class="goalhead"><b>ครบรอบเน้น ${name} 6 สัปดาห์</b></p>
+    <p>ฝึกไป ${r.days} จาก ${r.target} วัน<br>${result}</p><p class="hint">${tip}</p>
+    <div class="row">${btn('เน้นต่ออีก 6 สัปดาห์', 'refocus', '', 'primary')}${btn('กลับไปแบบสมดุล', 'balance')}${change}</div></section>`;
+}
+
 function viewHome() {
   const now = today(), p = L.programProgress(state, now), first = `${ui.month}-01`, m = L.fromISO(first).getMonth(), start = L.weekStart(first);
   const logs = Object.fromEntries(state.logs.map(l => [l.date, l]));
@@ -276,6 +307,7 @@ function viewHome() {
     <div class="card"><dt>ฝึกความแข็งแรงแล้ว</dt><dd>${p.strength}<small> / ${p.total.strength}</small></dd></div>
     <div class="card"><dt>Mobility แล้ว</dt><dd>${p.mobility}<small> / ${p.total.mobility}</small></dd></div></dl>
   ${p.ended ? `<div class="advice"><p><b>ครบ 12 สัปดาห์แล้ว</b><br>เริ่มนับรอบใหม่ได้เลย ประวัติและท่าปัจจุบันยังอยู่ครบ</p>${btn('เริ่มรอบใหม่วันนี้', 'renew')}</div>` : ''}
+  ${focusHTML()}
   ${adviceHTML(advices())}
   <div class="split"><section class="card calcard"><div class="monthbar"><h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2>
       <div>${btn('‹', 'month', -1, 'icon', 'aria-label="เดือนก่อน"')}${btn('วันนี้', 'month', 0)}${btn('›', 'month', 1, 'icon', 'aria-label="เดือนถัดไป"')}</div></div>
@@ -347,7 +379,7 @@ function viewStats() {
 }
 
 // ---------- หน้า: ตั้งค่า ----------
-const viewSettings = () => `<header><h1>ตั้งค่า</h1></header>${message()}${profileForm(state.profile)}
+const viewSettings = () => `<header><h1>ตั้งค่า</h1></header>${message()}${profileForm(state.profile, state.focus)}
   <fieldset><legend>รอบ 12 สัปดาห์</legend><label class="field">วันที่เริ่มโปรแกรม<input type="date" data-key="pstart" value="${state.program.start}" required></label>
     <p class="hint">ความก้าวหน้านับจากวันนี้ไป 12 สัปดาห์ เปลี่ยนวันเริ่มแล้วประวัติการฝึกยังอยู่ครบ</p></fieldset>
   <fieldset><legend>ระหว่างฝึก</legend><label class="opt"><input type="checkbox" name="sound" data-key="sound" ${state.sound ? 'checked' : ''}><span><b>เสียงเตือน</b><small>ดังเมื่อครบเวลาพักหรือค้างท่าถึงเป้า</small></span></label></fieldset>
@@ -474,7 +506,10 @@ function afterRest() { const a = state.active, it = a.items[a.step]; if (it.sets
 const setMonth = s => { ui.month = s.slice(0, 7); };
 const actions = {
   tab(v) { ui.tab = v; ui.message = ''; if (v === 'home') { ui.day = today(); setMonth(ui.day); } return true; },
-  create() { state.profile = structuredClone(ui.draft); state.program = { start: today() }; ui.message = ''; ui.tab = 'home'; return true; },
+  create() { state.profile = structuredClone(ui.draft); state.program = { start: today() }; state.focus = { ...ui.draftFocus, start: today() }; ui.message = ''; ui.tab = 'home'; return true; },
+  goals() { ui.tab = 'settings'; ui.message = ''; requestAnimationFrame(() => $('#goals')?.scrollIntoView({ block: 'start' })); return true; },
+  refocus() { state.focus.start = today(); },
+  balance() { state.focus = { ...state.focus, goal: 'balance', start: today() }; },
   start(d) { start(d); return true; },
   day(d) { ui.day = d; if (innerWidth < 900) requestAnimationFrame(() => $('#day')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); },
   how(id) { showHow(id); return 'keep'; },
@@ -539,6 +574,14 @@ document.addEventListener('change', async e => {
   if (k === 'override') { if (el.value) state.overrides[ui.day] = el.value; else delete state.overrides[ui.day]; }
   if (k === 'chartEx') ui.chartEx = el.value;
   if (k === 'pstart') { if (L.isDate(el.value)) state.program = { start: el.value }; }
+  if (el.name === 'goal' || k === 'skill') {
+    const f = state.profile ? state.focus : ui.draftFocus, st = { profile: state.profile || ui.draft, current: state.current };
+    const next = { ...f, ...(k === 'skill' ? { skill: el.value } : { goal: el.value }) };
+    if (next.goal === 'skill' && !L.currentExercise(next.skill, st)) next.skill = TRACKS.find(t => t.skill && L.currentExercise(t.id, st))?.id || next.skill;
+    const r = state.profile && L.focusReport(state, today());
+    if (r?.days && !r.ended && !await ask(`เปลี่ยนเป้าหมายแล้วจะเริ่มนับรอบใหม่วันนี้ ตอนนี้ฝึกไป ${r.days} จาก ${r.target} วัน ประวัติและขั้นของท่ายังอยู่ครบ`, 'เปลี่ยนเป้าหมาย')) return render();
+    if (state.profile) state.focus = { ...next, start: today() }; else ui.draftFocus = next;
+  }
   if (k === 'sound') state.sound = el.checked;
   if (k === 'import') {
     const f = el.files[0];

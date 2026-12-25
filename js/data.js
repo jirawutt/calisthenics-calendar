@@ -182,8 +182,18 @@ const TEMPLATES = {
   6: ['push', 'pull', 'lower', 'push', 'pull', 'lower'],
 };
 
+// เป้าหมายเน้น: ปรับจากแผนกลาง ทำเป็นรอบ 6 สัปดาห์ (skill ใช้กลุ่มที่ผู้ใช้เลือก)
+const GOALS = [
+  { id: 'balance', name: 'สมดุล', desc: 'ฝึกทุกส่วนเท่าๆ กัน ไม่มีรอบ' },
+  { id: 'pull', name: 'ดึงข้อ', track: 'pull', desc: 'ทำท่าดึงข้อเป็นท่าแรก สัปดาห์ละ 2 ถึง 3 วัน' },
+  { id: 'push', name: 'วิดพื้น', track: 'push', desc: 'ทำท่าวิดพื้นเป็นท่าแรก สัปดาห์ละ 2 ถึง 3 วัน' },
+  { id: 'skill', name: 'สกิล', desc: 'เลือกสกิลเดียวแล้วฝึกบ่อยขึ้น แทนการสลับหลายสกิล' },
+];
+// หมวดของกลุ่มท่า ใช้เลือกว่าจะลดท่าไหนเมื่อเวลาไม่พอ
+const KINDS = { push: 'ดัน', vpush: 'ดัน', dip: 'ดัน', handstand: 'ดัน', planche: 'ดัน', pull: 'ดึง', row: 'ดึง', frontlever: 'ดึง', backlever: 'ดึง', legs: 'ขา', hinge: 'ขา', calf: 'ขา', core: 'แกนกลาง', side: 'แกนกลาง', back: 'แกนกลาง' };
+
 const WARMUP = ['เดินอยู่กับที่ ยกเข่าและแกว่งแขน 1 นาที', 'หมุนไหล่ ข้อศอก และข้อมือ อย่างละ 10 รอบ', 'สควอตเบาๆ 10 ครั้ง'];
 const COOLDOWN = ['เดินช้าๆ และหายใจลึก 1 นาที', 'กางแขนยืดอกและไหล่ 30 วินาที', 'นั่งโน้มตัวยืดหลังขา 30 วินาที'];
 
-globalThis.CaliData = { LEVELS, EQUIPMENT, TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, WARMUP, COOLDOWN };
+globalThis.CaliData = { LEVELS, EQUIPMENT, TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, GOALS, KINDS, WARMUP, COOLDOWN };
 })();

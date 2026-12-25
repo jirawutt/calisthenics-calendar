@@ -1,7 +1,7 @@
 // สคริปต์ธรรมดา (ไม่ใช่ ES module) เพื่อให้เปิด index.html จากไฟล์ได้โดยไม่ต้องมีเซิร์ฟเวอร์
 (() => {
-const { TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, EQUIPMENT, LEVELS } = globalThis.CaliData;
-const WEEKS = 12;
+const { TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, EQUIPMENT, LEVELS, GOALS, KINDS } = globalThis.CaliData;
+const WEEKS = 12, FOCUS_WEEKS = 6;
 const trackById = Object.fromEntries(TRACKS.map(t => [t.id, t]));
 const exById = Object.fromEntries([
   ...TRACKS.flatMap(t => t.steps.map(s => [s.id, { ...s, track: t.id }])),
@@ -78,22 +78,92 @@ function turn(date) {
   return Math.max(0, week) + ((fromISO(date).getDay() + 6) % 7 >= 3 ? 1 : 0);
 }
 
+// ---------- เป้าหมายเน้น ----------
+// กลุ่มท่าที่กำลังเน้น, null = สมดุล หรือสกิลที่เลือกยังฝึกไม่ได้
+function focusTrack(state) {
+  const f = state.focus, id = f && (f.goal === 'skill' ? f.skill : GOALS.find(g => g.id === f.goal)?.track);
+  return id && currentExercise(id, state) ? id : null;
+}
+
+// วันในสัปดาห์ที่ฝึกท่าที่เน้น: ไม่เกิน 3 วัน ไม่ติดกัน และเลือกวันที่แผนกลางมีท่านั้นอยู่แล้วก่อน
+function focusDays(state) {
+  const f = focusTrack(state);
+  if (!f) return [];
+  const days = [...state.profile.days].sort((a, b) => (a + 6) % 7 - (b + 6) % 7);
+  const own = days.map((_, i) => SESSIONS[TEMPLATES[days.length][i]].tracks.flat().includes(f));
+  let best = [], top = -1;
+  for (let m = 1; m < 2 ** days.length; m++) {
+    const idx = days.map((_, i) => i).filter(i => m & (1 << i)), pick = idx.map(i => days[i]);
+    if (pick.length > 3 || pick.some(d => pick.includes((d + 1) % 7))) continue;
+    const natural = idx.filter(i => own[i]).length, score = (natural + pick.length) * 10 + natural;
+    if (score > top) { top = score; best = pick; }
+  }
+  return best;
+}
+
+// ลดหนึ่งท่าโดยเลือกท่าท้ายที่มีหมวดเดียวกันอยู่แล้วก่อน ขาและแกนกลางจะได้ไม่หาย (ท่าแรกไม่ถูกลด)
+function dropOne(list, track) {
+  const kind = x => KINDS[track(x)], same = (x, i) => i > 0 && list.filter(y => kind(y) === kind(x)).length > 1;
+  const i = list.findLastIndex(same);
+  list.splice(i < 0 ? list.length - 1 : i, 1);
+}
+
+// กลุ่มท่าของวันนั้น เรียงตามลำดับที่จะฝึก
+function sessionTracks(type, state, date) {
+  const d = DURATIONS[state.profile.minutes], can = id => currentExercise(id, state);
+  const all = SESSIONS[type].tracks.map(id => (Array.isArray(id) ? id[turn(date) % id.length] : id)).filter(can);
+  const plain = all.filter(id => d.skill || !trackById[id].skill), f = focusTrack(state);
+  // วันที่ผู้ใช้เปลี่ยนโปรแกรมเองให้ทำตามที่เลือก
+  if (!f || !date || date < state.focus.start || state.overrides[date]) return { ids: plain.slice(0, d.count), focus: null, adjusted: false };
+  const ids = plain.filter(id => id !== f && !(state.focus.goal === 'skill' && trackById[id].skill));
+  if (!focusDays(state).includes(fromISO(date).getDay())) { // วันพักของท่าที่เน้น: เติมท่าเบาแทน
+    for (const id of ['core', 'side', 'back', 'calf']) if (ids.length < Math.min(plain.length, d.count) && !ids.includes(id)) ids.push(id);
+    while (ids.length > d.count) dropOne(ids, id => id);
+    return { ids, focus: null, adjusted: true };
+  }
+  ids.unshift(f);
+  while (ids.length > d.count) dropOne(ids, id => id);
+  return { ids, focus: f, adjusted: true };
+}
+
+// สรุปรอบ 6 สัปดาห์: ฝึกไปกี่วัน และท่าแรกเทียบกับขั้นสูงสุดที่ทำได้
+function focusReport(state, today) {
+  const f = focusTrack(state);
+  if (!f) return null;
+  const { start } = state.focus, end = addDays(start, FOCUS_WEEKS * 7), steps = trackById[f].steps;
+  const done = state.logs.filter(l => l.date >= start && l.date < end)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.endedAt - b.endedAt)
+    .flatMap(l => l.items.filter(i => exById[i.ex].track === f && i.sets.length).map(i => ({ date: l.date, ex: i.ex, best: Math.max(...i.sets) })));
+  const rank = x => steps.findIndex(s => s.id === x.ex);
+  const from = done[0] || null, to = done.reduce((a, b) => (!a || rank(b) > rank(a) || (rank(b) === rank(a) && b.best > a.best) ? b : a), null);
+  const day = Math.round((fromISO(today) - fromISO(start)) / 864e5), dates = new Set(done.map(x => x.date)).size, target = focusDays(state).length * FOCUS_WEEKS;
+  return { track: f, days: dates, target, from, to, better: !!from && (from.ex !== to.ex || to.best > from.best), enough: dates > 1,
+    week: Math.min(FOCUS_WEEKS, Math.floor(day / 7) + 1), weeks: FOCUS_WEEKS, ended: today >= end, end };
+}
+
 function buildSession(type, state, date) {
   if (type === 'mobility') return MOBILITY.map(m => ({ ex: m.id, planned: m.sets, lo: m.lo, hi: m.hi, rest: 0, sets: [] }));
   const { minutes } = state.profile, d = DURATIONS[minutes];
-  const items = SESSIONS[type].tracks
-    .map(id => (Array.isArray(id) ? id[turn(date) % id.length] : id))
-    .filter(id => d.skill || !trackById[id].skill)
-    .map(id => currentExercise(id, state)).filter(Boolean).slice(0, d.count)
+  const { ids, focus, adjusted } = sessionTracks(type, state, date);
+  const items = ids.map(id => currentExercise(id, state))
     .map(ex => ({ ex: ex.id, planned: d.sets, lo: ex.lo, hi: ex.hi, rest: d.rest, sets: [] }));
   // ปรับให้พอดีเวลา: ลดเวลาพักก่อน แล้วค่อยลดเซตจากท่าท้ายๆ
   const over = () => sessionSeconds(items) > minutes * 60;
   while (over() && items[0].rest > 30) items.forEach(it => { it.rest -= 5; });
   while (over()) {
     const max = Math.max(...items.map(i => i.planned));
-    if (max <= 2 && items.length > 3) { items.pop(); continue; } // ตัดท่าท้ายดีกว่าเหลือท่าละเซตเดียว
+    if (max <= 2 && items.length > 3) { if (adjusted) dropOne(items, it => exById[it.ex].track); else items.pop(); continue; } // ตัดท่าท้ายดีกว่าเหลือท่าละเซตเดียว
     if (max === 1) break;
     items.findLast(i => i.planned === max).planned--;
+  }
+  if (focus) { // เพิ่ม 1 เซตให้ท่าที่เน้น โดยเอาเซตจากท่าท้ายๆ ที่ยังมีเกิน 2 เซต
+    const before = items.map(i => i.planned);
+    items[0].focus = true; items[0].planned++;
+    while (over()) {
+      const cut = items.slice(1).findLast(i => i.planned > 2);
+      if (!cut) { items.forEach((it, i) => { it.planned = before[i]; }); break; }
+      cut.planned--;
+    }
   }
   return items;
 }
@@ -151,7 +221,8 @@ function weekStreak(logs, today, goal) {
 }
 
 // ---------- ข้อมูลที่บันทึก ----------
-const emptyState = () => ({ v: 1, profile: null, program: null, current: {}, overrides: {}, logs: [], active: null, sound: true });
+const noFocus = () => ({ goal: 'balance', skill: 'handstand', start: iso(new Date()) });
+const emptyState = () => ({ v: 1, profile: null, program: null, focus: noFocus(), current: {}, overrides: {}, logs: [], active: null, sound: true });
 
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(fromISO(s)) === s;
 const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
@@ -169,6 +240,10 @@ function parseBackup(text) {
   s.profile.minutes = Object.hasOwn(DURATIONS, p.minutes) ? Number(p.minutes) : 15;
   s.profile.mobility = Array.isArray(p.mobility)
     ? [...new Set(p.mobility)].filter(d => Number.isInteger(d) && d >= 0 && d <= 6 && !days.includes(d)) : autoMobility(days);
+  const f = raw.focus;
+  if (isObj(f) && GOALS.some(g => g.id === f.goal)) {
+    s.focus = { goal: f.goal, skill: TRACKS.some(t => t.skill && t.id === f.skill) ? f.skill : 'handstand', start: isDate(f.start) ? f.start : iso(new Date()) };
+  }
   s.sound = raw.sound !== false;
   for (const t of TRACKS) { const id = raw.current?.[t.id]; if (t.steps.some(x => x.id === id)) s.current[t.id] = id; }
   for (const [d, o] of Object.entries(isObj(raw.overrides) ? raw.overrides : {})) {
@@ -190,5 +265,5 @@ function parseBackup(text) {
   return s;
 }
 
-globalThis.CaliLogic = { trackById, exById, iso, fromISO, addDays, weekStart, isAvailable, currentExercise, neighbor, plannedType, buildSession, estimateMinutes, history, advice, weeklyCounts, weekStreak, emptyState, parseBackup, autoMobility, sessionSeconds, programProgress, isDate };
+globalThis.CaliLogic = { trackById, exById, iso, fromISO, addDays, weekStart, isAvailable, currentExercise, neighbor, plannedType, buildSession, estimateMinutes, history, advice, weeklyCounts, weekStreak, emptyState, parseBackup, autoMobility, sessionSeconds, programProgress, isDate, focusTrack, focusDays, focusReport };
 })();

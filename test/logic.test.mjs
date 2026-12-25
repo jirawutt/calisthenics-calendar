@@ -161,3 +161,66 @@ test('Power tower นับเป็นบาร์ดึงข้อและ�
   assert.equal(L.currentExercise('core', state('intermediate', ['bar'])).id, 'hanging-knee-raise');
   assert.equal(L.currentExercise('core', state('advanced', ['dipbars'])).id, 'l-sit');
 });
+
+// ---------- เป้าหมายเน้น ----------
+const START = '2026-12-28'; // วันจันทร์
+const goals = [['pull', 'handstand'], ['push', 'handstand'], ...TRACKS.filter(t => t.skill).map(t => ['skill', t.id])];
+const focused = (goal, skill, ...a) => ({ ...state(...a), focus: { goal, skill, start: START } });
+const dayMasks = Array.from({ length: 126 }, (_, m) => [0, 1, 2, 3, 4, 5, 6].filter(d => (m + 1) & (1 << d))).filter(d => d.length <= 6);
+const tracksOn = (s, d) => { const t = L.plannedType(d, s); return !t || t === 'mobility' ? null : L.buildSession(t, s, d); };
+
+test('เป้าหมายเน้น: ไม่ติดกัน ไม่เกินเวลา ท่าเน้นขึ้นก่อน และยังฝึกส่วนอื่นทุกสัปดาห์', () => {
+  const kinds = { ขา: ['legs', 'hinge', 'calf'], แกนกลาง: ['core', 'side', 'back'], ดัน: ['push', 'vpush', 'dip', 'handstand', 'planche'], ดึง: ['pull', 'row', 'frontlever', 'backlever'] }, lost = [];
+  for (const [goal, skill] of goals) for (const l of LEVELS) for (const min of [15, 30, 45]) for (const eq of [[], ['tower'], EQUIPMENT.map(e => e.id)]) for (const days of dayMasks) {
+    const s = focused(goal, skill, l.id, eq, days, min), f = L.focusTrack(s), name = `${goal} ${skill} ${l.id} ${min} [${eq}] วัน ${days}`;
+    if (!f) continue;
+    const plain = { ...s, focus: { ...s.focus, goal: 'balance' } };
+    for (let w = 0; w < 4; w++) {
+      const seen = new Set(), base = new Set(), on = [];
+      for (let i = 0; i < 7; i++) {
+        const d = L.addDays(START, w * 7 + i), items = tracksOn(s, d);
+        if (!items) continue;
+        tracksOn(plain, d).forEach(x => base.add(L.exById[x.ex].track));
+        const ids = items.map(x => L.exById[x.ex].track);
+        ids.forEach(x => seen.add(x));
+        assert.equal(new Set(ids).size, ids.length, `ท่าซ้ำ ${name}`);
+        assert.ok(items.length >= 3 && items.every(x => x.planned >= 2), `ท่าหรือเซตน้อยไป ${name}`);
+        assert.ok(L.sessionSeconds(items) <= min * 60, `เกินเวลา ${name}`);
+        if (goal === 'skill') assert.ok(ids.every(x => x === f || !L.trackById[x].skill), `หลายสกิล ${name}`);
+        if (ids.includes(f)) { assert.equal(ids[0], f, name); on.push(i); }
+      }
+      assert.ok(on.length <= 3 && on.every(i => !on.includes((i + 1) % 7)), `ติดกัน ${name}`);
+      if (days.length === 3 && days.every(d => !days.includes((d + 1) % 7))) assert.equal(on.length, 3, name);
+      if (days.length >= 3) for (const [k, ids] of Object.entries(kinds)) if (ids.some(x => base.has(x)) && !ids.some(x => seen.has(x))) lost.push(`${k}: ${name}`);
+    }
+  }
+  assert.equal(lost.length, 0, `ส่วนที่หายไปจากแผนกลาง ${lost.length} กรณี ${lost.filter((_, i) => i % Math.ceil(lost.length / 12) === 0).join(' | ')}`);
+});
+
+test('สมดุลและก่อนวันเริ่มรอบได้แผนเดิม วันที่เปลี่ยนโปรแกรมเองไม่ถูกแก้', () => {
+  const base = state('intermediate', ['tower']), f = focused('pull', 'handstand', 'intermediate', ['tower']);
+  assert.deepEqual(L.buildSession('fullB', f, '2026-12-23'), L.buildSession('fullB', base, '2026-12-23'));
+  assert.notDeepEqual(L.buildSession('fullB', f, '2026-12-30'), L.buildSession('fullB', base, '2026-12-30'));
+  f.overrides = { '2026-12-30': 'fullB' };
+  assert.deepEqual(L.buildSession('fullB', f, '2026-12-30'), L.buildSession('fullB', base, '2026-12-30'));
+  assert.equal(L.focusTrack(focused('skill', 'planche', 'beginner')), null);
+});
+
+test('สรุปรอบ 6 สัปดาห์', () => {
+  const s = focused('pull', 'handstand', 'beginner', ['bar']);
+  assert.deepEqual([L.focusReport(s, START).week, L.focusReport(s, START).target, L.focusReport(s, START).from], [1, 18, null]);
+  s.logs = [log('2026-12-25', 'dead-hang', [99]), log('2027-01-08', 'scap-pull', [7, 9]), log('2026-12-28', 'dead-hang', [20, 18]), log('2027-01-04', 'dead-hang', [38]), log('2027-02-08', 'pullup', [4])];
+  const r = L.focusReport(s, '2027-02-07');
+  assert.deepEqual([r.days, r.week, r.ended, r.better], [3, 6, false, true]);
+  assert.deepEqual([r.from.ex, r.from.best, r.to.ex, r.to.best], ['dead-hang', 20, 'scap-pull', 9]);
+  assert.equal(L.focusReport(s, '2027-02-08').ended, true);
+  assert.equal(L.focusReport(state(), START), null);
+});
+
+test('ไฟล์สำรองเก็บเป้าหมาย และข้อมูลเก่าเป็นแบบสมดุล', () => {
+  const s = focused('skill', 'backlever', 'advanced', ['bar']);
+  assert.deepEqual(L.parseBackup(JSON.stringify(s)).focus, s.focus);
+  const old = structuredClone(s); delete old.focus;
+  assert.equal(L.parseBackup(JSON.stringify(old)).focus.goal, 'balance');
+  assert.equal(L.parseBackup(JSON.stringify({ ...s, focus: { goal: '<b>', skill: 'x' } })).focus.goal, 'balance');
+});
