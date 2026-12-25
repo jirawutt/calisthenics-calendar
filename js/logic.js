@@ -29,9 +29,10 @@ function currentExercise(trackId, state) {
   return null;
 }
 
-function neighbor(exId, dir, equipment) {
+function neighbor(exId, dir, equipment, maxGap = Infinity) {
   const steps = trackById[exById[exId].track].steps;
-  for (let i = steps.findIndex(s => s.id === exId) + dir; i >= 0 && i < steps.length; i += dir) {
+  const from = steps.findIndex(s => s.id === exId);
+  for (let i = from + dir; i >= 0 && i < steps.length && Math.abs(i - from) <= maxGap; i += dir) {
     if (isAvailable(steps[i], equipment)) return exById[steps[i].id];
   }
   return null;
@@ -69,10 +70,18 @@ function sessionSeconds(items) {
 }
 const estimateMinutes = items => Math.ceil(sessionSeconds(items) / 60);
 
-function buildSession(type, state) {
+// ลำดับการสลับ: เปลี่ยนทุกสัปดาห์ และครึ่งหลังของสัปดาห์ไม่ซ้ำกับครึ่งแรก
+function turn(date) {
+  if (!date) return 0;
+  const week = Math.round((fromISO(weekStart(date)) - new Date(2024, 0, 1)) / 6048e5);
+  return Math.max(0, week) + ((fromISO(date).getDay() + 6) % 7 >= 3 ? 1 : 0);
+}
+
+function buildSession(type, state, date) {
   if (type === 'mobility') return MOBILITY.map(m => ({ ex: m.id, planned: m.sets, lo: m.lo, hi: m.hi, rest: 0, sets: [] }));
   const { minutes } = state.profile, d = DURATIONS[minutes];
   const items = SESSIONS[type].tracks
+    .map(id => (Array.isArray(id) ? id[turn(date) % id.length] : id))
     .filter(id => d.skill || !trackById[id].skill)
     .map(id => currentExercise(id, state)).filter(Boolean).slice(0, d.count)
     .map(ex => ({ ex: ex.id, planned: d.sets, lo: ex.lo, hi: ex.hi, rest: d.rest, sets: [] }));
@@ -81,6 +90,7 @@ function buildSession(type, state) {
   while (over() && items[0].rest > 30) items.forEach(it => { it.rest -= 5; });
   while (over()) {
     const max = Math.max(...items.map(i => i.planned));
+    if (max <= 2 && items.length > 3) { items.pop(); continue; } // ตัดท่าท้ายดีกว่าเหลือท่าละเซตเดียว
     if (max === 1) break;
     items.findLast(i => i.planned === max).planned--;
   }

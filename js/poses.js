@@ -62,6 +62,14 @@ const BAR = { hbar: [60, 180, 16] }, DOT = y => ({ bar: [120, y] }), DIPS = { pb
 const X = (a, b, props = {}, side, mid) => ({ a, b, props, side, mid }); // side = มุมมองด้านข้างของท่าที่ภาพหลักมองจากด้านบน
 const prone = (hand, e) => P([106, 160], 9, hand, [51, 162], { e, fd: 190, hd: 25 });
 
+// Side plank: วาดคนหันหน้าเข้าหาเรา แล้วเอียงทั้งตัวลงไปที่พื้น (rot องศา, ty เลื่อนลง)
+const tilt = (rot, ty, lf, rf) => {
+  const sin = Math.sin(rad(rot)), cos = Math.cos(rad(rot)), el = [130 + 20 * sin, 66 + 20 * cos];
+  return F(120, 108, [108, 100], [el[0] + 10 * cos, el[1] - 10 * sin], lf, rf, { er: el, rot, ty });
+};
+const sideUp = tilt(77, 35, [114, 164], [128, 164]);
+const wallHand = { hand2: [146, 82], e2: 'D' };
+
 const POSES = {
   'wall-pushup': X(line([80, 158], 75, [144, 66], { fd: 0 }), line([80, 158], 65, [144, 66], { fd: 0, e: 'D' }), { wall: 147 }),
   'incline-pushup': X(line([60, 158], 44, [140, 126]), line([60, 158], 30, [140, 126]), { box: [128, 128, 60] }),
@@ -84,12 +92,17 @@ const POSES = {
   'dip': X(support, dipLow, DIPS),
   'ring-dip': X(support, dipLow, RINGS),
 
+  'straight-bar-dip': X(fromS([120, 58], 80, [120, 98], [104, 155], { fd: -30 }), fromS([132, 82], 55, [120, 98], [84, 162], { k: 'S', fd: 200 }), { bar: [120, 98] }),
+
   'snow-angel': X(topDown({ hand: [28, 106], prone: true }), topDown({ hand: [22, 32], prone: true }), { mat: true }, X(prone([110, 146], 'U'), prone([186, 142], 'U'))),
   'dead-hang': X({ ...hang, box: [90, 158, 60] }, hang, BAR),
   'scap-pull': X(hang, mirror(120, 87, [22, 16], { el: 'S', er: 'S' }), BAR),
   'band-pullup': X({ ...hang, band: true }, { ...pullTop, band: true }, BAR),
   'negative-pullup': X(pullTop, hang, BAR),
+  'chinup': X(mirror(120, 98, [11, 16]), mirror(120, 64, [13, 16], { el: 'D', er: 'D' }), BAR),
   'pullup': X(hang, pullTop, BAR),
+  'chest-to-bar': X(mirror(120, 116, [22, 34], {}, [8, 46]), mirror(120, 64, [24, 34], { el: 'D', er: 'D' }, [8, 50]), { hbar: [60, 180, 34] }),
+  'explosive-pullup': X(mirror(120, 122, [22, 42], {}, [8, 40]), mirror(120, 56, [24, 42], {}, [8, 48]), { hbar: [60, 180, 42] }),
   'archer-pullup': X(F(120, 84.5, [80, 16], [160, 16], [112, 140], [128, 140]), F(128, 64, [80, 16], [160, 16], [120, 120], [136, 120], { er: 'D' }), BAR),
   'muscle-up': X(P([120, 132], 90, [120, 50], [100, 160], { fd: 200 }), P([116, 54], 87, [120, 50], [110, 109], { fd: -30 }), DOT(50)),
 
@@ -102,6 +115,7 @@ const POSES = {
   'squat': X(stand, P([88, 138], 60, [148, 98], [115, 162], { fd: 0, e: 'D' })),
   'reverse-lunge': X(stand, P([110, 130], 90, [117, 126], [143, 162], { fd: 0, k: 'U', foot2: [68, 156], k2: 'D', fd2: -80 })),
   'bulgarian-squat': X(P([112, 108], 85, [122, 103], [125, 162], { fd: 0, foot2: [62, 118], k2: 'D', fd2: 180 }), P([102, 134], 75, [122, 130], [125, 162], { fd: 0, foot2: [62, 118], k2: 'D', fd2: 180 }), { box: [24, 124, 46] }),
+  'jump-squat': X(P([88, 138], 60, [148, 98], [115, 162], { fd: 0, e: 'D' }), P([113, 84], 90, [103, 80], [115, 139], { fd: -60 })),
   'shrimp-squat': X(P([113, 107], 90, [96, 98], [115, 162], { fd: 0, foot2: [95, 98], k2: 'D', fd2: 90 }), P([92, 134], 55, [86, 126], [115, 162], { fd: 0, foot2: [84, 128], k2: 'D', fd2: 110, hand2: [150, 104], e2: 'D' })),
   'pistol-squat': X(P([113, 107], 90, [150, 78], [115, 162], { fd: 0, e: 'D', foot2: [150, 143], fd2: 45 }), P([92, 142], 55, [150, 104], [115, 162], { fd: 0, e: 'D', foot2: [147, 146], fd2: 70 })),
 
@@ -117,6 +131,13 @@ const POSES = {
   'tuck-l-sit': X(lsitStart, tuckSit, LOWP),
   'l-sit': X(tuckSit, P([110, 142], 87, [115, 140], [166, 136], { k: 'U', fd: 20 }), LOWP),
   'toes-to-bar': X(sideHang, fromS([106, 56], 128, [110, 16], [118, 35], { k: 'R', fd: 90 }), { bar: [110, 16] }, null, fromS([108, 56], 112, [110, 16], [178, 88], { k: 'S', fd: 60 })),
+
+  'side-plank': { ...X(tilt(62, 47, [97, 155], [101, 157]), sideUp), arrow: [[124, 160], [124, 132]] },
+  'side-plank-leg': X(sideUp, tilt(77, 35, [86, 156], [128, 164])),
+  'superman-hold': X(P([106, 161], 2, [187, 160], [50, 163], { e: 'S', k: 'S', fd: 190 }), P([106, 161], 13, [185, 139], [52, 148], { e: 'S', k: 'S', fd: 170, hd: 25 })),
+  'arch-hold': X(P([106, 161], 2, [187, 160], [50, 163], { e: 'S', k: 'S', fd: 190 }), P([106, 161], 23, [177, 121], [58, 133], { e: 'S', k: 'S', fd: 150, hd: 35, c: -5 })),
+  'calf-raise': { ...X({ ...stand, ...wallHand }, P([116, 97.05], 90, [122, 93], [117, 153], { fd: -60, ...wallHand })), props: { wall: 149 }, arrow: [[102, 166], [102, 144]] },
+  'single-leg-calf-raise': { ...X({ ...stand, ...wallHand, foot2: [88, 138], k2: 'R', fd2: 200 }, P([116, 97.05], 90, [122, 93], [117, 153], { fd: -60, ...wallHand, foot2: [90, 128], k2: 'R', fd2: 200 })), props: { wall: 149 }, arrow: [[102, 166], [102, 148]] },
 
   'wall-plank': X(line([52, 158], 19.7, [144, 165]), wallPlank, { wall: -47 }),
   'chest-wall-handstand': X(wallPlank, hs([72, 165], 125, 100), { wall: -47 }),
@@ -204,7 +225,8 @@ function figure(p, q = {}) {
     : (p.foot2 ? limb(j.legs[0], 'leg far') + foot(j.legs[0], p.fd2 ?? fd, 'shoe far') : '') + (far ? limb(j.arms[0], 'arm far') : '')
       + limb(j.legs[1], 'leg') + foot(j.legs[1], fd, 'shoe') + torso + skull + limb(j.arms[1], 'arm');
   const dot = q.bar ? `<circle class="dotbar" cx="${q.bar[0]}" cy="${q.bar[1]}" r="5"/>` : q.ring ? `<circle class="ringp" cx="${q.ring[0]}" cy="${q.ring[1]}" r="8"/>` : '';
-  const inner = props(q, p) + body + dot + (p.arrows || '');
+  const tilted = p.rot ? `<g transform="translate(0 ${n(p.ty)}) rotate(${n(p.rot)} 120 110)">${body}${p.arrows || ''}</g>` : body;
+  const inner = props(q, p) + tilted + dot + (p.rot ? '' : p.arrows || '') + (p.over || '');
   // ท่านอนที่มองจากด้านบน: หมุนให้ตัวอยู่แนวนอน หัวไปทางขวา จะได้ไม่เหมือนคนยืน
   return `<svg class="fig" viewBox="0 -14 240 190" aria-hidden="true">${p.top ? `<g transform="rotate(90 120 88)">${inner}</g>` : inner}</svg>`;
 }
@@ -238,7 +260,7 @@ function between(x, y, t) {
   const legs = A.legs.map((l, i) => limb(l, B.legs[i], (p, q) => (A.front ? mixP(p.a, q.a, t) : hip)));
   const j = { front: A.front, hip, neck, hd: mixA(A.hd, B.hd, t), arms, legs };
   const near = t < 0.5 ? x : y, f = p => p.fd ?? 0, f2 = p => p.fd2 ?? f(p);
-  return { ...near, j, c: mix(x.c || 0, y.c || 0, t), fd: mixA(f(x), f(y), t), fd2: mixA(f2(x), f2(y), t),
+  return { ...near, j, rot: x.rot && mix(x.rot, y.rot, t), ty: x.rot && mix(x.ty, y.ty, t), c: mix(x.c || 0, y.c || 0, t), fd: mixA(f(x), f(y), t), fd2: mixA(f2(x), f2(y), t),
     hand2: x.hand2 || y.hand2, foot2: x.foot2 || y.foot2, foot: legs[1].b, lf: legs[0].b, rf: legs[1].b };
 }
 
@@ -247,6 +269,10 @@ const at = (x, t) => (!x.mid ? between(x.a, x.b, t) : t < 0.5 ? between(x.a, x.m
 
 // ลูกศรบอกทางเคลื่อนของส่วนที่ขยับมากที่สุด
 function withArrows(v) {
+  if (v.arrow) { // ลูกศรที่กำหนดเอง
+    const [a, b] = v.arrow, g = angle(a, b), d = `M${pt(a)}L${pt(b)}M${pt(go(b, g + 145, 11))}L${pt(b)}L${pt(go(b, g - 145, 11))}`;
+    return { ...v.a, over: `<path class="arrow halo" d="${d}"/><path class="arrow" d="${d}"/>` };
+  }
   const x = v.a, y = v.b, m = at(v, 0.5);
   if (!m) return x;
   const A = solve(x), B = solve(y), M = m.j;

@@ -19,7 +19,7 @@ test('ข้อมูลท่าถูกต้องและ id ไม่ซ�
     for (const s of t.steps) { assert.ok(s.lo < s.hi); assert.ok(s.req.flat().every(e => eq.includes(e))); }
     for (const l of LEVELS) { const i = t.start[l.id]; assert.ok(i === null || t.steps[i]); }
   }
-  for (const s of Object.values(SESSIONS)) assert.ok(s.tracks.every(t => L.trackById[t]));
+  for (const s of Object.values(SESSIONS)) assert.ok(s.tracks.flat().every(t => L.trackById[t]));
   for (const [n, t] of Object.entries(TEMPLATES)) { assert.equal(t.length, +n); assert.ok(t.every(x => SESSIONS[x])); }
 });
 
@@ -27,8 +27,8 @@ test('ทุกระดับ × ทุกชุดอุปกรณ์ ได
   const all = EQUIPMENT.map(e => e.id);
   for (let m = 0; m < 2 ** all.length; m++) {
     const eq = all.filter((_, i) => m & (1 << i));
-    for (const l of LEVELS) for (const type of Object.keys(SESSIONS)) for (const min of Object.keys(DURATIONS)) {
-      const items = L.buildSession(type, state(l.id, eq, [1, 3, 5], +min));
+    for (const l of LEVELS) for (const type of Object.keys(SESSIONS)) for (const min of Object.keys(DURATIONS)) for (const date of ['2026-12-28', '2027-01-01', '2027-01-04', '2027-01-08', '2027-01-15']) {
+      const items = L.buildSession(type, state(l.id, eq, [1, 3, 5], +min), date);
       assert.ok(items.length >= 3, `${l.id} ${eq} ${type}`);
       if (type !== 'mobility') {
         assert.ok(L.sessionSeconds(items) <= min * 60, `เกินเวลา ${l.id} ${eq} ${type} ${min}`);
@@ -129,4 +129,24 @@ test('ข้อมูลรุ่นก่อนเปิดได้และ�
   const old = { v: 1, profile: { level: 'beginner', equipment: [], days: [1, 3, 5] }, current: {}, overrides: {}, logs: [log('2026-12-10', 'pushup', [9])], active: null, sound: true };
   const s = L.parseBackup(JSON.stringify(old));
   assert.deepEqual([s.profile.minutes, s.profile.mobility, s.program.start], [15, [2, 6], '2026-12-10']);
+});
+
+test('ทุกกลุ่มท่าหลักถูกฝึกภายใน 4 สัปดาห์ เมื่อฝึก 3 วันขึ้นไปต่อสัปดาห์', () => {
+  for (const l of LEVELS) for (const min of [15, 30, 45]) for (const days of [[1, 3, 5], [1, 2, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]]) {
+    const s = state(l.id, EQUIPMENT.map(e => e.id), days, min), seen = new Set();
+    for (let i = 0; i < 28; i++) {
+      const d = L.addDays('2026-12-28', i), type = L.plannedType(d, s);
+      if (type && type !== 'mobility') L.buildSession(type, s, d).forEach(it => seen.add(L.exById[it.ex].track));
+    }
+    const miss = TRACKS.filter(x => !x.skill && !seen.has(x.id)).map(x => x.id);
+    assert.deepEqual(miss, [], `${l.id} ${min} นาที ${days.length} วัน`);
+  }
+});
+
+test('ระดับเดิมยังเริ่มที่ท่าเดิม และไม่แนะนำให้ข้ามหลายขั้น', () => {
+  const all = EQUIPMENT.map(e => e.id), at = (l, t) => L.currentExercise(t, state(l, all)).id;
+  assert.deepEqual(['pull', 'dip', 'legs'].map(t => at('intermediate', t)), ['pullup', 'dip', 'bulgarian-squat']);
+  assert.deepEqual(['pull', 'dip', 'legs'].map(t => at('advanced', t)), ['archer-pullup', 'ring-dip', 'pistol-squat']);
+  assert.equal(L.neighbor('chair-dip', 1, ['bar'], 2), null);
+  assert.equal(L.neighbor('scap-pull', 1, ['bar'], 2).id, 'negative-pullup');
 });

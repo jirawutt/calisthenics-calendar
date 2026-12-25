@@ -45,21 +45,25 @@ const TRACKS = [
     reps('wall-hspu', 'Wall handstand push-up', 3, 8, [], 'เกร็งลำตัว ลดหัวแตะเบาะเบาๆ แล้วดันขึ้น'),
     reps('deficit-hspu', 'Deficit handstand push-up', 3, 6, [['parallettes']], 'หัวลงต่ำกว่าระดับมือ คุมจังหวะลงตลอดช่วง'),
   ] },
-  { id: 'dip', name: 'Dips', start: { beginner: 0, intermediate: 3, advanced: 4 }, steps: [
+  { id: 'dip', name: 'Dips', start: { beginner: 0, intermediate: 3, advanced: 5 }, steps: [
     reps('chair-dip', 'Bench dip', 8, 15, [], 'ใช้ขอบที่ไม่เลื่อน ลงแค่ช่วงที่ไหล่ยังสบาย'),
     hold('support-hold', 'Support hold', 15, 30, DIP, 'แขนเหยียดสุด กดไหล่ลงห่างหู'),
     reps('negative-dip', 'Dip แบบลงช้า', 3, 6, DIP, 'กระโดดขึ้น แล้วลงช้า 3 ถึง 5 วินาที'),
     reps('dip', 'Dip', 5, 12, [['dipbars']], 'โน้มตัวเล็กน้อย ลงจนต้นแขนขนานพื้น'),
+    reps('straight-bar-dip', 'Straight bar dip', 3, 8, [['bar'], ['lowbar']], 'อยู่เหนือบาร์เส้นเดียว โน้มอกข้ามบาร์ตอนลง'),
     reps('ring-dip', 'Ring dip', 4, 8, [['rings']], 'คุมห่วงให้ชิดลำตัว หันห่วงออกที่จุดบนสุด'),
   ] },
-  { id: 'pull', name: 'ดึงข้อ', start: { beginner: 1, intermediate: 5, advanced: 6 }, steps: [
+  { id: 'pull', name: 'ดึงข้อ', start: { beginner: 1, intermediate: 6, advanced: 8 }, steps: [
     reps('snow-angel', 'Reverse snow angel', 8, 15, [], 'นอนคว่ำ ยกอกเล็กน้อย กวาดแขนจากข้างตัวไปเหนือหัว'),
     hold('dead-hang', 'Dead hang', 20, 40, BAR, 'กำให้แน่น เกร็งลำตัวเบาๆ ไม่แกว่ง'),
     reps('scap-pull', 'Scapular pull-up', 6, 12, BAR, 'แขนตรงตลอด ใช้สะบักดึงตัวขึ้นเล็กน้อย'),
     reps('band-pullup', 'Band-assisted pull-up', 5, 10, [['bar', 'band']], 'เลือกยางที่ยังต้องออกแรงใน 2 ครั้งสุดท้าย'),
     reps('negative-pullup', 'Pull-up แบบลงช้า', 3, 5, BAR, 'เริ่มจากคางเหนือบาร์ ลงช้า 3 ถึง 5 วินาที'),
+    reps('chinup', 'Chin-up', 3, 8, BAR, 'หงายมือเข้าหาตัว จับกว้างเท่าไหล่ ดึงศอกลงข้างลำตัว'),
     reps('pullup', 'Pull-up', 4, 10, BAR, 'เริ่มจากกดสะบักลง ดึงศอกเข้าหาซี่โครง'),
+    reps('chest-to-bar', 'Chest-to-bar pull-up', 3, 8, BAR, 'ดึงให้สูงจนอกแตะบาร์ โดยไม่เหวี่ยงขา'),
     reps('archer-pullup', 'Archer pull-up', 3, 6, BAR, 'ดึงเข้าหาแขนข้างหนึ่ง อีกข้างเหยียดออก', true),
+    reps('explosive-pullup', 'Explosive pull-up', 3, 5, [['bar']], 'ดึงให้เร็วและสูงที่สุด บาร์อยู่ต่ำกว่าอก แล้วลงช้าๆ'),
     reps('muscle-up', 'Muscle-up', 2, 5, BAR, 'ดึงให้สูงถึงอก แล้วพลิกข้อมือข้ามบาร์โดยไม่เหวี่ยงแรง'),
   ] },
   { id: 'row', name: 'ดึงเข้าหาตัว', start: { beginner: 1, intermediate: 2, advanced: 4 }, steps: [
@@ -69,10 +73,11 @@ const TRACKS = [
     reps('archer-row', 'Archer row', 5, 8, ROW, 'ดึงด้วยแขนข้างหนึ่งเป็นหลัก ไม่บิดลำตัว', true),
     reps('tuck-fl-row', 'Tuck front lever row', 4, 8, BAR, 'หลังขนานพื้น เข่าชิดอก ดึงโดยไม่ให้สะโพกตก'),
   ] },
-  { id: 'legs', name: 'สควอต', start: { beginner: 0, intermediate: 2, advanced: 4 }, steps: [
+  { id: 'legs', name: 'สควอต', start: { beginner: 0, intermediate: 2, advanced: 5 }, steps: [
     reps('squat', 'Squat', 12, 20, [], 'เข่าไปทิศเดียวกับปลายเท้า ส้นเท้าติดพื้น'),
     reps('reverse-lunge', 'Reverse lunge', 8, 15, [], 'ก้าวถอยหลัง ถ่ายน้ำหนักลงกลางเท้าหน้า', true),
     reps('bulgarian-squat', 'Bulgarian split squat', 8, 12, [], 'วางเท้าหลังบนเก้าอี้ที่มั่นคง ลงตรงๆ', true),
+    reps('jump-squat', 'Jump squat', 6, 12, [], 'กระโดดเต็มแรง ลงเบาๆ ด้วยปลายเท้าแล้วงอเข่ารับ'),
     reps('shrimp-squat', 'Shrimp squat', 4, 8, [], 'จับเท้าหลัง ลดเข่าลงแตะพื้นเบาๆ', true),
     reps('pistol-squat', 'Pistol squat', 3, 8, [], 'เหยียดขาหน้า ลงช้าๆ โดยส้นเท้าไม่ลอย', true),
   ] },
@@ -90,6 +95,18 @@ const TRACKS = [
     hold('tuck-l-sit', 'Tuck L-sit', 10, 20, FLOORBARS, 'กดไหล่ลง แขนตรง เข่าชิดอก'),
     hold('l-sit', 'L-sit', 8, 20, FLOORBARS, 'เข่าเหยียด ปลายเท้าชี้ กดไหล่ลงห่างหู'),
     reps('toes-to-bar', 'Toes-to-bar', 4, 10, [['bar']], 'ยกขาตรงจนปลายเท้าแตะบาร์ แล้วลงช้าๆ'),
+  ] },
+  { id: 'side', name: 'ลำตัวด้านข้าง', start: { beginner: 0, intermediate: 0, advanced: 1 }, steps: [
+    hold('side-plank', 'Side plank', 15, 40, [], 'ศอกอยู่ใต้ไหล่ ดันสะโพกขึ้นจนลำตัวตรง', true),
+    hold('side-plank-leg', 'Side plank ยกขา', 10, 25, [], 'ยกขาบนขึ้นโดยสะโพกไม่ตกและไม่บิด', true),
+  ] },
+  { id: 'back', name: 'หลังส่วนล่าง', start: { beginner: 0, intermediate: 0, advanced: 1 }, steps: [
+    hold('superman-hold', 'Superman hold', 10, 30, [], 'นอนคว่ำ ยกแขนและขาลอยเล็กน้อย บีบก้น'),
+    hold('arch-hold', 'Arch hold', 15, 40, [], 'ขาชิด แขนแนบหู ยกอกและขาให้สูงขึ้นเป็นรูปโค้ง'),
+  ] },
+  { id: 'calf', name: 'น่อง', start: { beginner: 0, intermediate: 1, advanced: 1 }, steps: [
+    reps('calf-raise', 'Calf raise', 12, 20, [], 'เขย่งขึ้นให้สุด ค้าง 1 วินาที แล้วลงช้าๆ'),
+    reps('single-leg-calf-raise', 'Single-leg calf raise', 8, 15, [], 'ยืนขาเดียว จับผนังช่วยทรงตัว เขย่งขึ้นให้สุด', true),
   ] },
   { id: 'handstand', name: 'Handstand', skill: true, start: { beginner: 0, intermediate: 1, advanced: 3 }, steps: [
     hold('wall-plank', 'Wall plank', 15, 30, [], 'เท้าบนผนังสูงเท่าสะโพก แขนตรง ดันพื้นออก'),
@@ -126,16 +143,16 @@ const MOBILITY = [
   mob('ankle-mobility', 'Ankle mobility', 'reps', 10, 'ดันเข่าเข้าหาผนังโดยส้นเท้าไม่ยก', { side: true }),
 ];
 
-// tone = สีป้ายในปฏิทิน
+// tone = สีป้ายในปฏิทิน, ช่องที่เป็นรายการซ้อน = สลับกลุ่มท่ากันไป เพื่อให้ฝึกครบโดยไม่ใช้เวลาเพิ่ม
 const SESSIONS = {
   fullA: { name: 'Workout A', short: 'A', tone: 'blue', tracks: ['handstand', 'pull', 'push', 'legs', 'core'] },
-  fullB: { name: 'Workout B', short: 'B', tone: 'lime', tracks: ['frontlever', 'row', 'vpush', 'hinge', 'core'] },
-  fullC: { name: 'Workout C', short: 'C', tone: 'amber', tracks: ['planche', 'pull', 'dip', 'legs', 'row'] },
+  fullB: { name: 'Workout B', short: 'B', tone: 'lime', tracks: ['frontlever', 'row', 'vpush', 'hinge', ['side', 'back']] },
+  fullC: { name: 'Workout C', short: 'C', tone: 'amber', tracks: ['planche', 'pull', 'dip', ['legs', 'calf'], 'row'] },
   upper: { name: 'ช่วงบน A', short: 'บน A', tone: 'blue', tracks: ['planche', 'pull', 'push', 'row', 'vpush'] },
   upperB: { name: 'ช่วงบน B', short: 'บน B', tone: 'lime', tracks: ['frontlever', 'dip', 'row', 'vpush', 'pull'] },
-  lower: { name: 'ช่วงล่าง', short: 'ล่าง', tone: 'amber', tracks: ['handstand', 'legs', 'hinge', 'core'] },
+  lower: { name: 'ช่วงล่าง', short: 'ล่าง', tone: 'amber', tracks: ['handstand', 'legs', 'hinge', ['core', 'side', 'calf', 'back'], ['calf', 'back', 'core', 'side']] },
   push: { name: 'วันดัน', short: 'ดัน', tone: 'blue', tracks: ['planche', 'dip', 'push', 'vpush'] },
-  pull: { name: 'วันดึง', short: 'ดึง', tone: 'lime', tracks: ['frontlever', 'pull', 'row', 'core'] },
+  pull: { name: 'วันดึง', short: 'ดึง', tone: 'lime', tracks: ['frontlever', 'pull', 'row', ['core', 'side']] },
   mobility: { name: 'Mobility', short: 'Mob', tone: 'purple', tracks: [] },
 };
 

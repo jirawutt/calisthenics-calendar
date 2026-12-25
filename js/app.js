@@ -105,6 +105,7 @@ const viewName = x => (x.a.top ? 'มองจากด้านบน' : x.a.fr
 const ease = t => t * t * (3 - 2 * t);
 // จังหวะของท่า: [ค้างเริ่ม, ไป, ค้างจบ, กลับ] เป็นวินาที
 function tempo(id) {
+  if (/explosive|jump/.test(id)) return [0.6, 0.45, 0.25, 0.9];
   if (/negative/.test(id)) return [0.5, 3.5, 0.6, 0.6];
   return L.exById[id]?.unit === 'sec' && L.exById[id].track ? [0.6, 1.2, 2.6, 1] : [0.5, 1.2, 0.6, 1.2];
 }
@@ -190,7 +191,7 @@ function advices() {
   return TRACKS.flatMap(t => {
     const ex = L.currentExercise(t.id, state);
     const a = ex && L.advice(ex.id, state.logs);
-    const to = a && L.neighbor(ex.id, a === 'up' ? 1 : -1, state.profile.equipment);
+    const to = a && L.neighbor(ex.id, a === 'up' ? 1 : -1, state.profile.equipment, 2);
     return to ? [{ a, ex, to }] : [];
   });
 }
@@ -242,7 +243,7 @@ function dayBody(date) {
   const logs = state.logs.filter(l => l.date === date), type = L.plannedType(date, state), now = today();
   const o = state.overrides[date];
   const wk = Math.floor((L.fromISO(date) - L.fromISO(state.program.start)) / 6048e5 + 0.01) + 1;
-  const items = type && !logs.length ? L.buildSession(type, state) : [];
+  const items = type && !logs.length ? L.buildSession(type, state, date) : [];
   const title = logs.length ? SESSIONS[logs[0].type].name : type ? SESSIONS[type].name : date < now ? 'ไม่มีบันทึก' : 'วันพัก';
   const picker = logs.length ? '' : `<label class="field">เปลี่ยนโปรแกรมเฉพาะวันนี้<select data-key="override">
     <option value="">ตามตารางประจำสัปดาห์</option><option value="rest" ${o === 'rest' ? 'selected' : ''}>พัก</option>
@@ -363,7 +364,7 @@ const restLeft = () => Math.max(0, Math.ceil((state.active.restEnd - Date.now())
 function start(date) {
   const type = L.plannedType(date, state);
   unlockAudio();
-  state.active = { date, type, startedAt: Date.now(), step: 0, items: L.buildSession(type, state), phase: 'warmup', value: 0, holdStart: 0, restEnd: 0 };
+  state.active = { date, type, startedAt: Date.now(), step: 0, items: L.buildSession(type, state, date), phase: 'warmup', value: 0, holdStart: 0, restEnd: 0 };
   if (type === 'mobility') toWork();
   save(); render(true);
 }
