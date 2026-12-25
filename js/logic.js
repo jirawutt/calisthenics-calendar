@@ -222,10 +222,13 @@ function weekStreak(logs, today, goal) {
 
 // ---------- ข้อมูลที่บันทึก ----------
 const noFocus = () => ({ goal: 'balance', skill: 'handstand', start: iso(new Date()) });
-const emptyState = () => ({ v: 1, profile: null, program: null, focus: noFocus(), current: {}, overrides: {}, logs: [], active: null, sound: true });
+const emptyState = () => ({ v: 1, profile: null, program: null, focus: noFocus(), backedUp: 0, current: {}, overrides: {}, logs: [], active: null, sound: true });
 
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(fromISO(s)) === s;
 const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
+
+// จำนวนครั้งที่ฝึกหลังสำรองครั้งล่าสุด
+const unsaved = state => state.logs.filter(l => l.endedAt > state.backedUp).length;
 
 // ตรวจไฟล์สำรองก่อนนำเข้า รับเฉพาะค่าที่แอปรู้จัก
 function parseBackup(text) {
@@ -244,6 +247,7 @@ function parseBackup(text) {
   if (isObj(f) && GOALS.some(g => g.id === f.goal)) {
     s.focus = { goal: f.goal, skill: TRACKS.some(t => t.skill && t.id === f.skill) ? f.skill : 'handstand', start: isDate(f.start) ? f.start : iso(new Date()) };
   }
+  s.backedUp = Number.isFinite(raw.backedUp) && raw.backedUp > 0 ? raw.backedUp : 0;
   s.sound = raw.sound !== false;
   for (const t of TRACKS) { const id = raw.current?.[t.id]; if (t.steps.some(x => x.id === id)) s.current[t.id] = id; }
   for (const [d, o] of Object.entries(isObj(raw.overrides) ? raw.overrides : {})) {
@@ -265,5 +269,5 @@ function parseBackup(text) {
   return s;
 }
 
-globalThis.CaliLogic = { trackById, exById, iso, fromISO, addDays, weekStart, isAvailable, currentExercise, neighbor, plannedType, buildSession, estimateMinutes, history, advice, weeklyCounts, weekStreak, emptyState, parseBackup, autoMobility, sessionSeconds, programProgress, isDate, focusTrack, focusDays, focusReport };
+globalThis.CaliLogic = { trackById, exById, iso, fromISO, addDays, weekStart, isAvailable, currentExercise, neighbor, plannedType, buildSession, estimateMinutes, history, advice, weeklyCounts, weekStreak, emptyState, parseBackup, autoMobility, sessionSeconds, programProgress, isDate, focusTrack, focusDays, focusReport, unsaved };
 })();

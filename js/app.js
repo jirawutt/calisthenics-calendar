@@ -288,6 +288,13 @@ function focusHTML() {
     <div class="row">${btn('เน้นต่ออีก 6 สัปดาห์', 'refocus', '', 'primary')}${btn('กลับไปแบบสมดุล', 'balance')}${change}</div></section>`;
 }
 
+const BACKUP_EVERY = 6; // เตือนเมื่อฝึกครบเท่านี้โดยยังไม่ได้สำรอง
+function backupHTML() {
+  const n = L.unsaved(state);
+  if (n < BACKUP_EVERY) return ui.message ? message() : '';
+  return `<div class="advice"><p><b>ควรสำรองข้อมูล</b><br>มีการฝึก ${n} ครั้งที่ยังไม่ได้สำรอง ถ้าล้างข้อมูลเบราว์เซอร์หรือเครื่องหาย จะกู้คืนไม่ได้</p>${btn('บันทึกไฟล์สำรอง', 'export', '', 'primary')}</div>`;
+}
+
 function viewHome() {
   const now = today(), p = L.programProgress(state, now), first = `${ui.month}-01`, m = L.fromISO(first).getMonth(), start = L.weekStart(first);
   const logs = Object.fromEntries(state.logs.map(l => [l.date, l]));
@@ -307,6 +314,7 @@ function viewHome() {
     <div class="card"><dt>ฝึกความแข็งแรงแล้ว</dt><dd>${p.strength}<small> / ${p.total.strength}</small></dd></div>
     <div class="card"><dt>Mobility แล้ว</dt><dd>${p.mobility}<small> / ${p.total.mobility}</small></dd></div></dl>
   ${p.ended ? `<div class="advice"><p><b>ครบ 12 สัปดาห์แล้ว</b><br>เริ่มนับรอบใหม่ได้เลย ประวัติและท่าปัจจุบันยังอยู่ครบ</p>${btn('เริ่มรอบใหม่วันนี้', 'renew')}</div>` : ''}
+  ${backupHTML()}
   ${focusHTML()}
   ${adviceHTML(advices())}
   <div class="split"><section class="card calcard"><div class="monthbar"><h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2>
@@ -551,10 +559,11 @@ const actions = {
   },
   closesum() { ui.summary = null; ui.tab = 'home'; ui.day = today(); setMonth(ui.day); return true; },
   export() {
+    state.backedUp = Date.now();
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ ...state, active: null }, null, 2)], { type: 'application/json' }));
     a.href = url; a.download = `calisthenics-${today()}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    ui.message = 'สร้างไฟล์สำรองแล้ว';
+    ui.message = 'สร้างไฟล์สำรองแล้ว เช็กว่าไฟล์อยู่ในเครื่อง แล้วเก็บไว้ที่อื่นด้วย เช่น อีเมลหรือคลาวด์';
   },
   async reset() { if (await ask('ลบโปรแกรมและประวัติการฝึกทั้งหมด? กู้คืนไม่ได้', 'ลบทั้งหมด')) { state = L.emptyState(); ui.message = ''; return true; } },
 };
@@ -589,7 +598,7 @@ document.addEventListener('change', async e => {
     try {
       const s = L.parseBackup(await f.text());
       if (state.logs.length && !await ask(`แทนที่ข้อมูลปัจจุบันด้วยไฟล์นี้ (${s.logs.length} ครั้งที่ฝึก)?`, 'แทนที่')) return render();
-      state = s; ui.message = `นำเข้าแล้ว ${s.logs.length} ครั้งที่ฝึก`;
+      state = s; state.backedUp = Date.now(); ui.message = `นำเข้าแล้ว ${s.logs.length} ครั้งที่ฝึก`;
     } catch (err) { ui.message = err.message; }
   }
   if (['level', 'minutes', 'equipment', 'days', 'mobility'].includes(el.name)) {

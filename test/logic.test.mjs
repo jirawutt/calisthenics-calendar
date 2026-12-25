@@ -224,3 +224,15 @@ test('ไฟล์สำรองเก็บเป้าหมาย และ�
   assert.equal(L.parseBackup(JSON.stringify(old)).focus.goal, 'balance');
   assert.equal(L.parseBackup(JSON.stringify({ ...s, focus: { goal: '<b>', skill: 'x' } })).focus.goal, 'balance');
 });
+
+test('นับการฝึกที่ยังไม่ได้สำรอง และข้อมูลเก่าถือว่ายังไม่เคยสำรอง', () => {
+  const s = state();
+  s.logs = [1, 2, 3].map(n => ({ ...log('2026-12-0' + n, 'squat', [12]), endedAt: n * 100 }));
+  assert.equal(L.unsaved(s), 3);
+  s.backedUp = 200;
+  assert.equal(L.unsaved(s), 1);
+  assert.equal(L.parseBackup(JSON.stringify(s)).backedUp, 200);
+  delete s.backedUp;
+  assert.equal(L.unsaved(L.parseBackup(JSON.stringify(s))), 3);
+  assert.equal(L.parseBackup(JSON.stringify({ ...s, backedUp: '<b>' })).backedUp, 0);
+});
