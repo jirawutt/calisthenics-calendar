@@ -106,6 +106,7 @@ const ease = t => t * t * (3 - 2 * t);
 // จังหวะของท่า: [ค้างเริ่ม, ไป, ค้างจบ, กลับ] เป็นวินาที
 function tempo(id) {
   if (/explosive|jump/.test(id)) return [0.6, 0.45, 0.25, 0.9];
+  if (id === 'skin-the-cat') return [0.6, 4, 0.8, 4];
   if (/negative/.test(id)) return [0.5, 3.5, 0.6, 0.6];
   return L.exById[id]?.unit === 'sec' && L.exById[id].track ? [0.6, 1.2, 2.6, 1] : [0.5, 1.2, 0.6, 1.2];
 }
@@ -160,7 +161,7 @@ function showHow(id) {
 
 function showGear(id) {
   const e = EQUIPMENT.find(x => x.id === id), g = GEAR[id];
-  const uses = TRACKS.flatMap(t => t.steps).filter(s => s.req.some(all => all.includes(id)));
+  const uses = TRACKS.flatMap(t => t.steps).filter(s => s.req.some(all => all.includes(id)) || (s.req.length && L.isAvailable(s, [id])));
   openSheet(e.name, `<p class="hint">${e.desc}</p>
     <div class="figs"><figure>${g.art}<figcaption>${g.cap}</figcaption></figure>
       <figure><div data-anim="${g.demo}"></div><figcaption>ตอนใช้งาน: ${L.exById[g.demo].name}</figcaption></figure></div>
@@ -191,7 +192,7 @@ function advices() {
   return TRACKS.flatMap(t => {
     const ex = L.currentExercise(t.id, state);
     const a = ex && L.advice(ex.id, state.logs);
-    const to = a && L.neighbor(ex.id, a === 'up' ? 1 : -1, state.profile.equipment, 2);
+    const to = a && L.neighbor(ex.id, a === 'up' ? 1 : -1, state.profile.equipment, 3);
     return to ? [{ a, ex, to }] : [];
   });
 }

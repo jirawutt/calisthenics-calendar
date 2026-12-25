@@ -15,8 +15,9 @@ const addDays = (s, n) => { const d = fromISO(s); d.setDate(d.getDate() + n); re
 const weekStart = s => addDays(s, -((fromISO(s).getDay() + 6) % 7)); // สัปดาห์เริ่มวันจันทร์
 
 // ---------- เลือกท่า ----------
+const INCLUDES = { tower: ['bar', 'dipbars'] }; // อุปกรณ์ที่มีชิ้นอื่นอยู่ในตัว
 const isAvailable = (ex, equipment) =>
-  ex.req.length === 0 || ex.req.some(all => all.every(e => equipment.includes(e)));
+  ex.req.length === 0 || ex.req.some(all => all.every(e => equipment.some(own => own === e || INCLUDES[own]?.includes(e))));
 
 // ท่าปัจจุบันของกลุ่ม ถ้าอุปกรณ์ไม่ครบจะถอยไปท่าที่ง่ายกว่าซึ่งทำได้
 function currentExercise(trackId, state) {

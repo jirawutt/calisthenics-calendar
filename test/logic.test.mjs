@@ -147,6 +147,17 @@ test('ระดับเดิมยังเริ่มที่ท่าเ�
   const all = EQUIPMENT.map(e => e.id), at = (l, t) => L.currentExercise(t, state(l, all)).id;
   assert.deepEqual(['pull', 'dip', 'legs'].map(t => at('intermediate', t)), ['pullup', 'dip', 'bulgarian-squat']);
   assert.deepEqual(['pull', 'dip', 'legs'].map(t => at('advanced', t)), ['archer-pullup', 'ring-dip', 'pistol-squat']);
-  assert.equal(L.neighbor('chair-dip', 1, ['bar'], 2), null);
-  assert.equal(L.neighbor('scap-pull', 1, ['bar'], 2).id, 'negative-pullup');
+  assert.equal(L.neighbor('chair-dip', 1, ['bar'], 3), null);
+  assert.equal(L.neighbor('scap-pull', 1, ['bar'], 3).id, 'negative-pullup');
+});
+
+test('Power tower นับเป็นบาร์ดึงข้อและบาร์คู่ ส่วนท่าพิงหลังต้องมี Power tower', () => {
+  for (const t of TRACKS) for (const s of t.steps) {
+    if (s.id !== 'chair-knee-raise') assert.equal(L.isAvailable(s, ['tower']), L.isAvailable(s, ['bar', 'dipbars']), s.id);
+  }
+  assert.equal(L.isAvailable(L.exById['chair-knee-raise'], ['bar', 'dipbars', 'rings']), false);
+  assert.equal(L.neighbor('hollow-hold', 1, ['tower'], 3).id, 'chair-knee-raise');
+  assert.equal(L.neighbor('hollow-hold', 1, ['parallettes'], 3).id, 'tuck-l-sit');
+  assert.equal(L.currentExercise('core', state('intermediate', ['bar'])).id, 'hanging-knee-raise');
+  assert.equal(L.currentExercise('core', state('advanced', ['dipbars'])).id, 'l-sit');
 });

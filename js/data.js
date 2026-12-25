@@ -10,6 +10,7 @@ const LEVELS = [
 ];
 
 const EQUIPMENT = [
+  { id: 'tower', name: 'Power tower', desc: 'มีบาร์ดึงข้อ บาร์คู่ และพนักพิงในตัว ติ๊กอันเดียวพอ' },
   { id: 'bar', name: 'บาร์ดึงข้อ', desc: 'บาร์ติดประตูหรือบาร์ในสวน' },
   { id: 'lowbar', name: 'บาร์ต่ำ', desc: 'สูงระดับเอว ใช้ดึงแบบเอนตัว' },
   { id: 'dipbars', name: 'บาร์คู่', desc: 'สูงพอให้ขาลอยจากพื้น' },
@@ -87,10 +88,11 @@ const TRACKS = [
     reps('sliding-curl', 'Sliding leg curl', 6, 12, [], 'วางส้นเท้าบนผ้า เลื่อนออกและดึงกลับโดยยกสะโพกไว้'),
     reps('nordic-negative', 'Nordic curl แบบลงช้า', 3, 6, [], 'ล็อกข้อเท้ากับของที่ไม่ขยับ รองเข่า และลงช้าที่สุด'),
   ] },
-  { id: 'core', name: 'แกนกลาง', start: { beginner: 0, intermediate: 3, advanced: 5 }, steps: [
+  { id: 'core', name: 'แกนกลาง', start: { beginner: 0, intermediate: 4, advanced: 6 }, steps: [
     reps('dead-bug', 'Dead bug', 6, 12, [], 'หลังล่างแนบพื้นตลอด ขยับแขนและขาตรงข้ามกัน', true),
     hold('plank', 'Plank', 20, 45, [], 'เก็บก้น เกร็งท้อง สะโพกไม่ตก'),
     hold('hollow-hold', 'Hollow body hold', 15, 40, [], 'หลังล่างแนบพื้น ถ้าหลังแอ่นให้งอเข่า'),
+    reps('chair-knee-raise', 'ยกเข่าแบบพิงหลัง', 8, 15, [['tower']], 'หลังชิดพนัก กดศอกลง ม้วนเชิงกรานขึ้นพร้อมยกเข่า'),
     reps('hanging-knee-raise', 'Hanging knee raise', 6, 12, BAR, 'ม้วนเชิงกรานขึ้น ไม่ใช้แรงแกว่ง'),
     hold('tuck-l-sit', 'Tuck L-sit', 10, 20, FLOORBARS, 'กดไหล่ลง แขนตรง เข่าชิดอก'),
     hold('l-sit', 'L-sit', 8, 20, FLOORBARS, 'เข่าเหยียด ปลายเท้าชี้ กดไหล่ลงห่างหู'),
@@ -128,6 +130,13 @@ const TRACKS = [
     hold('straddle-front-lever', 'Straddle front lever', 4, 10, BAR, 'กางขา ลำตัวและขาอยู่แนวเดียวกัน'),
     hold('front-lever', 'Full front lever', 3, 8, BAR, 'ขาชิด เกร็งทั้งตัว กดบาร์ลงหาสะโพก'),
   ] },
+  { id: 'backlever', name: 'Back lever', skill: true, start: { beginner: null, intermediate: 0, advanced: 0 }, steps: [
+    reps('skin-the-cat', 'Skin the cat', 2, 5, BAR, 'หมุนตัวกลับหลังช้าๆ ไปเท่าที่ไหล่สบาย แล้วหมุนกลับทางเดิม'),
+    hold('tuck-back-lever', 'Tuck back lever', 8, 20, BAR, 'คว่ำหน้า แขนตรง หลังขนานพื้น เข่าชิดอก'),
+    hold('adv-tuck-back-lever', 'Advanced tuck back lever', 6, 15, BAR, 'หลังแบน เปิดสะโพกจนต้นขาตั้งฉากกับลำตัว'),
+    hold('straddle-back-lever', 'Straddle back lever', 4, 10, BAR, 'กางขา บีบก้น ลำตัวและขาอยู่แนวเดียวกัน'),
+    hold('back-lever', 'Full back lever', 3, 10, BAR, 'ขาชิด แขนล็อกตรง เกร็งทั้งตัวให้ขนานพื้น'),
+  ] },
 ];
 
 // ท่า Mobility: ทำครั้งเดียวต่อรายการ sets = จำนวนรอบ
@@ -146,13 +155,13 @@ const MOBILITY = [
 // tone = สีป้ายในปฏิทิน, ช่องที่เป็นรายการซ้อน = สลับกลุ่มท่ากันไป เพื่อให้ฝึกครบโดยไม่ใช้เวลาเพิ่ม
 const SESSIONS = {
   fullA: { name: 'Workout A', short: 'A', tone: 'blue', tracks: ['handstand', 'pull', 'push', 'legs', 'core'] },
-  fullB: { name: 'Workout B', short: 'B', tone: 'lime', tracks: ['frontlever', 'row', 'vpush', 'hinge', ['side', 'back']] },
+  fullB: { name: 'Workout B', short: 'B', tone: 'lime', tracks: [['frontlever', 'backlever'], 'row', 'vpush', 'hinge', ['side', 'back']] },
   fullC: { name: 'Workout C', short: 'C', tone: 'amber', tracks: ['planche', 'pull', 'dip', ['legs', 'calf'], 'row'] },
   upper: { name: 'ช่วงบน A', short: 'บน A', tone: 'blue', tracks: ['planche', 'pull', 'push', 'row', 'vpush'] },
-  upperB: { name: 'ช่วงบน B', short: 'บน B', tone: 'lime', tracks: ['frontlever', 'dip', 'row', 'vpush', 'pull'] },
+  upperB: { name: 'ช่วงบน B', short: 'บน B', tone: 'lime', tracks: [['frontlever', 'backlever'], 'dip', 'row', 'vpush', 'pull'] },
   lower: { name: 'ช่วงล่าง', short: 'ล่าง', tone: 'amber', tracks: ['handstand', 'legs', 'hinge', ['core', 'side', 'calf', 'back'], ['calf', 'back', 'core', 'side']] },
   push: { name: 'วันดัน', short: 'ดัน', tone: 'blue', tracks: ['planche', 'dip', 'push', 'vpush'] },
-  pull: { name: 'วันดึง', short: 'ดึง', tone: 'lime', tracks: ['frontlever', 'pull', 'row', ['core', 'side']] },
+  pull: { name: 'วันดึง', short: 'ดึง', tone: 'lime', tracks: [['frontlever', 'backlever'], 'pull', 'row', ['core', 'side']] },
   mobility: { name: 'Mobility', short: 'Mob', tone: 'purple', tracks: [] },
 };
 

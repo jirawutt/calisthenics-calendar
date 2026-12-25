@@ -9,6 +9,11 @@ const pair = (x1, x2, y, dx, dy, leg) => {
 const ring = x => `<path class="strap" d="M${x},8V92"/><rect class="buckle" x="${x - 6}" y="42" width="12" height="15" rx="2"/><circle class="wood" cx="${x}" cy="116" r="23"/>`;
 
 const EQUIP = {
+  tower: { demo: 'chair-knee-raise',
+    art: svg('<path class="leg2 back" d="M146,150V34Q146,16 164,10"/><path class="foot2 back" d="M126,152H204"/><path class="grip back" d="M146,74H188V58"/><path class="leg2" d="M90,132L146,120"/><rect class="pad" x="98" y="46" width="42" height="44" rx="6"/><path class="leg2" d="M88,164V46Q88,28 106,22"/><path class="grip" d="M98,24L176,8"/><path class="leg2" d="M88,108L112,86"/><path class="grip" d="M88,86H130V70"/><path class="foot2" d="M66,166H146"/>'),
+    cap: 'บาร์ดึงข้อด้านบน ที่วางแขนและพนักพิงตรงกลาง',
+    pick: ['น้ำหนักที่รับได้ในคู่มือต้องมากกว่าน้ำหนักตัว', 'ฐานกว้างและไม่โยก วางบนพื้นเรียบ', 'ปรับบาร์ให้สูงพอที่จะเหยียดแขนห้อยตัวได้'],
+    warn: 'ท่าที่ใช้แรงเหวี่ยงหรือหมุนตัว เช่น Muscle-up และ Back lever อาจทำให้เครื่องโยกหรือชนพนักพิง ให้ใช้บาร์ที่ยึดแน่นและมีที่ว่างแทน' },
   bar: { demo: 'pullup',
     art: svg('<path class="frame" d="M20,168V14H104V168"/><path class="grip" d="M22,40H102"/><path class="foam" d="M34,40H50M74,40H90"/><path class="leg2" d="M136,166V18M220,166V18"/><path class="grip" d="M130,20H226"/><path class="foot2" d="M126,166h20M210,166h20"/>'),
     cap: 'ซ้าย: บาร์ติดประตู ขวา: บาร์ในสวนสาธารณะ',

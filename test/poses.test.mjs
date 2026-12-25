@@ -35,3 +35,10 @@ test('ภาพเคลื่อนไหวเริ่มและจบต�
   }
   assert.deepEqual(bad, []);
 });
+
+test('ท่า Back lever: แขนไม่ยืดระหว่างหมุนตัวรอบบาร์', () => {
+  for (const id of ['skin-the-cat', 'tuck-back-lever', 'adv-tuck-back-lever', 'straddle-back-lever', 'back-lever']) for (let i = 0; i <= 100; i++) {
+    const [, arm] = at(POSES[id], i / 100).j.arms, len = dist(arm.a, arm.b);
+    assert.ok(len < 44, `${id} ที่ ${i / 100} แขนยาว ${len.toFixed(1)}`);
+  }
+});

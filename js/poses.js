@@ -47,6 +47,13 @@ const wallPlank = P([108, 125], 0, [150, 165], [52, 125], { fd: 90 });
 const chestWall = hs([120, 165], 125, 100);
 const flHang = P([120, 122], 90, [120, 40], [98, 152], { fd: 200 });
 const FL = (foot, k, o) => P([144, 76], 180, [120, 40], foot, { k, fd: 60, ...o });
+// Back lever: หมุนตัวรอบบาร์โดยแขนยาวคงที่ s = ไหล่, t = มุมลำตัว, ho = เลื่อนผมไปด้านหลังศีรษะให้เห็นว่าหันหน้าทางไหน
+const spin = (s, t) => {
+  const h = go(s, t + 180, TORSO);
+  return P(h, t, [120, 40], go(h, t - 107, 27), { k: go(h, t - 46, LEG), fd: t - 120, ho: 45 });
+};
+const BL = (foot, k, o) => P([96, 76], 0, [120, 40], foot, { k, fd: 195, ho: 45, ...o });
+const blTuck = spin([138, 76], 0), blAdv = BL([68, 104], 'D'), inverted = spin([118, 80], 265), blDrop = spin([134, 77], 315);
 const PL = (foot, k, o) => P([92, 127.5], 0, [120, 165], foot, { k, fd: 180, ...o });
 const support = P([120, 102], 90, [120, 100], [118, 158], { fd: -30 });
 const supportPrep = P([118, 114], 90, [120, 100], [116, 162], { fd: 0 });
@@ -127,6 +134,7 @@ const POSES = {
   'dead-bug': X(P([118, 157], 180, [76, 118], [146, 129], { k: 'U', fd: 60 }), P([118, 157], 180, [76, 118], [146, 129], { k: 'U', fd: 60, hand2: [38, 146], foot2: [172, 146], k2: 'U', fd2: 60 })),
   'plank': X(P([109, 138], 351, [170, 165], [62, 162], { k: 'D', e: 'D', fd: 200 }), line([53, 158], 7.6, [170, 165], { e: 'D' })),
   'hollow-hold': X(P([118, 158], 180, [36, 158], [174, 158], { fd: 40, e: 'U' }), P([118, 158], 160, [42, 129], [171, 140], { fd: 20, e: 'U', k: 'U' })),
+  'chair-knee-raise': X(P([112, 98], 90, [134, 76], [112, 154], { e: [112, 76], fd: -30 }), P([113, 97], 94, [134, 76], [138, 116], { e: [111, 75], k: [139, 88], fd: -20 }), { chair: true }),
   'hanging-knee-raise': X(sideHang, fromS([110, 56], 103, [110, 16], [142, 118], { k: 'U', fd: -20 }), { bar: [110, 16] }),
   'tuck-l-sit': X(lsitStart, tuckSit, LOWP),
   'l-sit': X(tuckSit, P([110, 142], 87, [115, 140], [166, 136], { k: 'U', fd: 20 }), LOWP),
@@ -155,6 +163,13 @@ const POSES = {
   'one-leg-front-lever': X(FL([172, 49], 'U'), FL([199, 76], 'S', { foot2: [152, 50], k2: 'L' }), DOT(40)),
   'straddle-front-lever': X(FL([172, 49], 'U'), FL([198, 88], 'S', { foot2: [198, 64], k2: 'S' }), DOT(40)),
   'front-lever': X(flHang, FL([200, 76], 'S'), DOT(40)),
+
+  'skin-the-cat': { ...X({ ...flHang, ho: 45 }, fromS([134, 77], 60, [120, 40], [100, 160], { k: 'S', fd: -60, ho: 45 }), DOT(40), null,
+    [fromS([119, 80], 93, [120, 40], [138, 156], { k: 'R', fd: -20, ho: 45 }), spin([116, 80], 100), spin([106, 77], 150), spin([102, 76], 180), spin([104, 76], 222), inverted, blDrop, blTuck, fromS([137, 76], 30, [120, 40], [84, 136], { k: 'R', fd: 230, ho: 45 })]), arrow: [[132, 152], [178, 62], [188, 128]] },
+  'tuck-back-lever': X(inverted, blTuck, DOT(40), null, blDrop),
+  'adv-tuck-back-lever': X(blTuck, blAdv, DOT(40)),
+  'straddle-back-lever': X(blAdv, BL([42, 90], 'S', { foot2: [42, 64], k2: 'S' }), DOT(40)),
+  'back-lever': X(blAdv, BL([40, 76], 'S'), DOT(40)),
 
   'wrist-mobility': X(quad, P([119, 138], 14, [148, 165], [79, 163], { k: 'D', fd: 180 })),
   'shoulder-circles': X(frontStand([48, 62]), frontStand([24, 32]), { arcs: true }),
@@ -198,6 +213,7 @@ function props(q, p) {
   for (const b of [q.box, p.box]) if (b) s += `<rect class="solid" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${G - b[1]}" rx="3"/>`;
   if (q.hbar) { const [a, b, y] = q.hbar; s += (q.mat ? '' : `<path class="post" d="M${a + 4},${y}V${G}M${b - 4},${y}V${G}"/>`) + `<line class="bar" x1="${a}" x2="${b}" y1="${y}" y2="${y}"/>`; }
   if (q.pbar) { const [a, b, y] = q.pbar; s += `<path class="post" d="M${a + 6},${y}V${G}M${b - 6},${y}V${G}"/><line class="bar" x1="${a}" x2="${b}" y1="${y}" y2="${y}"/>`; }
+  if (q.chair) s += `<path class="post" d="M90,24V${G}M90,108L116,84"/><line class="bar" x1="90" x2="134" y1="83" y2="83"/><line class="bar" x1="134" x2="134" y1="83" y2="66"/><rect class="solid" x="94" y="48" width="9" height="50" rx="3"/>`;
   if (q.bar) s += `<path class="post" d="M${q.bar[0]},${q.bar[1]}V${G}"/>`;
   if (q.ring) s += `<path class="post thin" d="M${q.ring[0]},-10V${q.ring[1] - 8}"/>`;
   if (q.anchor) s += `<rect class="solid" x="${q.anchor[0] - 12}" y="${q.anchor[1] - 4}" width="16" height="${G - q.anchor[1] + 4}" rx="3"/>`;
@@ -216,7 +232,7 @@ function figure(p, q = {}) {
   const torso = j.front
     ? `<path class="shirt" d="M${j.neck[0] - 9},${j.neck[1]}h18l-3,${TORSO - 2}h-12z"/>`
     : `<path class="torso" d="M${pt(j.hip)}Q${pt(mid)} ${pt(j.neck)}"/>`;
-  const r = 9, a1 = go(head, j.hd - 90, r), a2 = go(head, j.hd + 90, r);
+  const r = 9, hair = j.hd + (p.ho || 0), a1 = go(head, hair - 90, r), a2 = go(head, hair + 90, r);
   const skull = `<circle class="skin" cx="${n(head[0])}" cy="${n(head[1])}" r="${r}"/>${p.prone ? `<circle class="hair" cx="${n(head[0])}" cy="${n(head[1])}" r="${r}"/>` : ''}<path class="hair" d="M${pt(a1)}A${r},${r} 0 0 0 ${pt(a2)}z"/>`;
   const legs = j.front
     ? limb(j.legs[0], 'leg') + limb(j.legs[1], 'leg') + (p.top ? '' : foot(j.legs[0], 200, 'shoe') + foot(j.legs[1], -20, 'shoe'))
@@ -264,13 +280,16 @@ function between(x, y, t) {
     hand2: x.hand2 || y.hand2, foot2: x.foot2 || y.foot2, foot: legs[1].b, lf: legs[0].b, rf: legs[1].b };
 }
 
-// ท่าที่ต้องผ่านจังหวะกลางจะมี mid
-const at = (x, t) => (!x.mid ? between(x.a, x.b, t) : t < 0.5 ? between(x.a, x.mid, t * 2) : between(x.mid, x.b, t * 2 - 1));
+// ท่าที่ต้องผ่านจังหวะกลางจะมี mid (จังหวะเดียว หรือหลายจังหวะเรียงกัน)
+const at = (x, t) => {
+  const k = [x.a, ...[x.mid || []].flat(), x.b], i = Math.min(k.length - 2, Math.floor(t * (k.length - 1)));
+  return between(k[i], k[i + 1], t * (k.length - 1) - i);
+};
 
 // ลูกศรบอกทางเคลื่อนของส่วนที่ขยับมากที่สุด
 function withArrows(v) {
   if (v.arrow) { // ลูกศรที่กำหนดเอง
-    const [a, b] = v.arrow, g = angle(a, b), d = `M${pt(a)}L${pt(b)}M${pt(go(b, g + 145, 11))}L${pt(b)}L${pt(go(b, g - 145, 11))}`;
+    const [a, b, c = a] = v.arrow, g = angle(c, b), d = `M${pt(a)}Q${pt(c)} ${pt(b)}M${pt(go(b, g + 145, 11))}L${pt(b)}L${pt(go(b, g - 145, 11))}`;
     return { ...v.a, over: `<path class="arrow halo" d="${d}"/><path class="arrow" d="${d}"/>` };
   }
   const x = v.a, y = v.b, m = at(v, 0.5);
