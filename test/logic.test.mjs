@@ -236,3 +236,22 @@ test('นับการฝึกที่ยังไม่ได้สำร�
   assert.equal(L.unsaved(L.parseBackup(JSON.stringify(s))), 3);
   assert.equal(L.parseBackup(JSON.stringify({ ...s, backedUp: '<b>' })).backedUp, 0);
 });
+
+test('ความรู้สึกหลังฝึก: หนักหรือเจ็บครั้งล่าสุดยังไม่ให้ขยับขั้น และเตือนเมื่อเจ็บซ้ำ', () => {
+  const up = [log('2026-12-01', 'pushup', [15, 15]), log('2026-12-03', 'pushup', [15, 15])];
+  assert.equal(L.advice('pushup', [{ ...up[0], feel: 'hard' }, up[1]]), 'up');
+  assert.equal(L.advice('pushup', [up[0], { ...up[1], feel: 'hard' }]), 'hold');
+  assert.equal(L.advice('pushup', [up[0], { ...up[1], feel: 'ok', pain: ['wrist'] }]), 'hold');
+  assert.equal(L.advice('pushup', [up[0], { ...up[1], feel: 'easy', pain: [] }]), 'up');
+  const p = (d, ...pain) => ({ ...log(d, 'squat', [12]), pain });
+  assert.deepEqual(L.repeatPain([p('2026-12-05', 'knee'), p('2026-12-01', 'knee', 'back'), p('2026-12-03')]), ['knee']);
+  assert.deepEqual(L.repeatPain([p('2026-12-01', 'knee'), p('2026-12-02', 'knee'), p('2026-12-03'), p('2026-12-04')]), []);
+  assert.deepEqual(L.repeatPain([log('2026-12-01', 'squat', [12])]), []);
+});
+
+test('ไฟล์สำรองเก็บความรู้สึก และทิ้งค่าที่ไม่รู้จัก', () => {
+  const s = state();
+  s.logs = [{ ...log('2026-12-01', 'squat', [12]), feel: 'hard', pain: ['knee', '<b>'] }, { ...log('2026-12-02', 'squat', [12]), feel: 'toString', pain: 'x' }];
+  const [a, b] = L.parseBackup(JSON.stringify(s)).logs;
+  assert.deepEqual([a.feel, a.pain, b.feel, b.pain], ['hard', ['knee'], undefined, undefined]);
+});

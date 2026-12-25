@@ -87,6 +87,8 @@ dialog::backdrop { background: rgb(0 0 0 / .5); } dialog form { display: flex; j
 
 .focusbox { margin: 16px 0; } .goalhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 1.05rem; } .focusbox progress { margin: 10px 0; } .focusbox .btn { margin-top: 10px; } #goals { scroll-margin-top: 16px; }
 
+.feel { text-align: left; margin: 16px 0; } .feel p { margin: 14px 0 8px; } .feel small { display: block; color: var(--muted); } .feelrow { display: flex; flex-wrap: wrap; gap: 8px; } .feelbox { margin: 16px 0; }
+
 /* ดูท่า */
 #how { max-width: 660px; border-radius: 20px; max-height: 92dvh; overflow-y: auto; } #how { padding-top: 0; overscroll-behavior: contain; } #how form { position: sticky; top: 0; z-index: 1; justify-content: space-between; align-items: center; margin: 0 -24px 14px; padding: 14px 24px 10px; background: var(--surface); border-bottom: 1px solid var(--line); } #how form .btn { flex: none; } #how h2 { font-size: 1.4rem; } #how h3 { margin-top: 16px; }
 .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .figs > * { background: #f1f4ee; border: 1px solid var(--line); border-radius: 12px; } figure { padding-bottom: 8px; margin: 0; } figure .fig { max-width: none; } figcaption { text-align: center; font-weight: 600; font-size: .9rem; line-height: 1.4; padding: 0 6px; }

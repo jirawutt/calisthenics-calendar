@@ -192,8 +192,12 @@ const GOALS = [
 // หมวดของกลุ่มท่า ใช้เลือกว่าจะลดท่าไหนเมื่อเวลาไม่พอ
 const KINDS = { push: 'ดัน', vpush: 'ดัน', dip: 'ดัน', handstand: 'ดัน', planche: 'ดัน', pull: 'ดึง', row: 'ดึง', frontlever: 'ดึง', backlever: 'ดึง', legs: 'ขา', hinge: 'ขา', calf: 'ขา', core: 'แกนกลาง', side: 'แกนกลาง', back: 'แกนกลาง' };
 
+// ความรู้สึกหลังฝึก
+const FEELS = { easy: 'ง่าย', ok: 'พอดี', hard: 'หนัก' };
+const PAINS = { shoulder: 'ไหล่', elbow: 'ข้อศอก', wrist: 'ข้อมือ', back: 'หลัง', knee: 'เข่า', ankle: 'ข้อเท้า', other: 'จุดอื่น' };
+
 const WARMUP = ['เดินอยู่กับที่ ยกเข่าและแกว่งแขน 1 นาที', 'หมุนไหล่ ข้อศอก และข้อมือ อย่างละ 10 รอบ', 'สควอตเบาๆ 10 ครั้ง'];
 const COOLDOWN = ['เดินช้าๆ และหายใจลึก 1 นาที', 'กางแขนยืดอกและไหล่ 30 วินาที', 'นั่งโน้มตัวยืดหลังขา 30 วินาที'];
 
-globalThis.CaliData = { LEVELS, EQUIPMENT, TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, GOALS, KINDS, WARMUP, COOLDOWN };
+globalThis.CaliData = { LEVELS, EQUIPMENT, TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, GOALS, KINDS, FEELS, PAINS, WARMUP, COOLDOWN };
 })();

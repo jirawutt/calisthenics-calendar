@@ -1,6 +1,6 @@
 // สคริปต์ธรรมดา (ไม่ใช่ ES module) เพื่อให้เปิด index.html จากไฟล์ได้โดยไม่ต้องมีเซิร์ฟเวอร์
 (() => {
-const { TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, EQUIPMENT, LEVELS, GOALS, KINDS } = globalThis.CaliData;
+const { TRACKS, MOBILITY, SESSIONS, DURATIONS, TEMPLATES, EQUIPMENT, LEVELS, GOALS, KINDS, FEELS, PAINS } = globalThis.CaliData;
 const WEEKS = 12, FOCUS_WEEKS = 6;
 const trackById = Object.fromEntries(TRACKS.map(t => [t.id, t]));
 const exById = Object.fromEntries([
@@ -185,18 +185,25 @@ function programProgress(state, today) {
 // ---------- ประวัติ ----------
 function history(exId, logs) {
   return logs
-    .flatMap(l => l.items.filter(i => i.ex === exId && i.sets.length).map(i => ({ date: l.date, at: l.endedAt, sets: i.sets, planned: i.planned, best: Math.max(...i.sets) })))
+    .flatMap(l => l.items.filter(i => i.ex === exId && i.sets.length).map(i => ({ date: l.date, at: l.endedAt, sets: i.sets, planned: i.planned, best: Math.max(...i.sets), strained: l.feel === 'hard' || !!l.pain?.length })))
     .sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
 }
 
+// 'hold' = ถึงเกณฑ์ 'up' แล้ว แต่ครั้งล่าสุดบันทึกว่าหนักหรือเจ็บ ให้อยู่ท่าเดิมก่อน
 // 'up' = ทำถึงเป้าบนครบทุกเซตตามแผนสองครั้งล่าสุด (อย่างน้อย 2 เซต), 'down' = เซตที่ดีที่สุดยังไม่ถึงเป้าล่างสองครั้งล่าสุด
 function advice(exId, logs) {
   const last = history(exId, logs).slice(-2);
   if (last.length < 2) return null;
   const { lo, hi } = exById[exId];
-  if (last.every(h => h.sets.length >= Math.max(2, h.planned || 0) && h.sets.every(n => n >= hi))) return 'up';
+  if (last.every(h => h.sets.length >= Math.max(2, h.planned || 0) && h.sets.every(n => n >= hi))) return last[1].strained ? 'hold' : 'up';
   if (last.every(h => h.best < lo)) return 'down';
   return null;
+}
+
+// จุดที่เจ็บซ้ำอย่างน้อย 2 จาก 3 ครั้งล่าสุด
+function repeatPain(logs) {
+  const last = [...logs].sort((a, b) => a.date.localeCompare(b.date) || a.endedAt - b.endedAt).slice(-3);
+  return Object.keys(PAINS).filter(p => last.filter(l => l.pain?.includes(p)).length > 1);
 }
 
 const trainedDays = logs => new Set(logs.map(l => l.date));
@@ -226,6 +233,12 @@ const emptyState = () => ({ v: 1, profile: null, program: null, focus: noFocus()
 
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(fromISO(s)) === s;
 const isObj = o => o !== null && typeof o === 'object' && !Array.isArray(o);
+
+// รับเฉพาะความรู้สึกและจุดเจ็บที่แอปรู้จัก
+const feeling = l => {
+  const pain = Array.isArray(l.pain) ? Object.keys(PAINS).filter(p => l.pain.includes(p)) : [];
+  return { ...(typeof l.feel === 'string' && Object.hasOwn(FEELS, l.feel) ? { feel: l.feel } : {}), ...(pain.length ? { pain } : {}) };
+};
 
 // จำนวนครั้งที่ฝึกหลังสำรองครั้งล่าสุด
 const unsaved = state => state.logs.filter(l => l.endedAt > state.backedUp).length;
@@ -261,7 +274,7 @@ function parseBackup(text) {
       return sets.length ? [{ ex: it.ex, sets, ...(Number.isInteger(it.planned) ? { planned: it.planned } : {}) }] : [];
     });
     const endedAt = Number(l.endedAt) || 0;
-    return items.length ? [{ id: `import-${i}-${endedAt}`, date: l.date, type: l.type, startedAt: Number(l.startedAt) || endedAt, endedAt, items }] : [];
+    return items.length ? [{ id: `import-${i}-${endedAt}`, date: l.date, type: l.type, startedAt: Number(l.startedAt) || endedAt, endedAt, items, ...feeling(l) }] : [];
   });
   // ข้อมูลรุ่นก่อนยังไม่มีวันเริ่มโปรแกรม ให้นับจากการฝึกครั้งแรก
   const first = s.logs.map(l => l.date).sort()[0];
@@ -269,5 +282,5 @@ function parseBackup(text) {
   return s;
 }
 
-globalThis.CaliLogic = { trackById, exById, iso, fromISO, addDays, weekStart, isAvailable, currentExercise, neighbor, plannedType, buildSession, estimateMinutes, history, advice, weeklyCounts, weekStreak, emptyState, parseBackup, autoMobility, sessionSeconds, programProgress, isDate, focusTrack, focusDays, focusReport, unsaved };
+globalThis.CaliLogic = { trackById, exById, iso, fromISO, addDays, weekStart, isAvailable, currentExercise, neighbor, plannedType, buildSession, estimateMinutes, history, advice, weeklyCounts, weekStreak, emptyState, parseBackup, autoMobility, sessionSeconds, programProgress, isDate, focusTrack, focusDays, focusReport, unsaved, repeatPain };
 })();

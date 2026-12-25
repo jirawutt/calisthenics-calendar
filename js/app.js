@@ -1,5 +1,5 @@
 (() => {
-const { LEVELS, EQUIPMENT, TRACKS, SESSIONS, DURATIONS, GOALS, WARMUP, COOLDOWN } = globalThis.CaliData;
+const { LEVELS, EQUIPMENT, TRACKS, SESSIONS, DURATIONS, GOALS, FEELS, PAINS, WARMUP, COOLDOWN } = globalThis.CaliData;
 const L = globalThis.CaliLogic, HOW = globalThis.CaliHow, GEAR = globalThis.CaliEquip, { POSES, figure, at, withArrows } = globalThis.CaliPoses;
 const KEY = 'calisthenics-calendar', VERSION = self.CALI_VERSION;
 
@@ -44,7 +44,7 @@ addEventListener('storage', e => { if (e.key === KEY) { state = load(); render()
 
 // ---------- สถานะหน้าจอ ----------
 const ui = {
-  tab: 'home', month: today().slice(0, 7), day: today(), track: 'push', chartEx: null, summary: null, message: '',
+  tab: 'home', month: today().slice(0, 7), day: today(), track: 'push', chartEx: null, summary: null, message: '', feelOpen: null,
   draft: { level: 'beginner', equipment: [], days: [1, 3, 5], mobility: L.autoMobility([1, 3, 5]), minutes: 15 },
   draftFocus: { goal: 'balance', skill: 'handstand' },
 };
@@ -107,6 +107,15 @@ const planList = (items, mobility) => {
     <h4>ออกกำลังกาย พักระหว่างเซต ${items[0].rest} วินาที</h4><ol class="plan">${rows}</ol>
     <h4>ผ่อนคลาย</h4><ol class="plan">${row('cooldown', 'Cool-down', 'หายใจช้าๆ ยืดอก ไหล่ และหลังขา', '2 นาที')}</ol>`;
 };
+
+const chipBtn = (label, act, arg, on) => btn(label, act, arg, 'chip', `aria-pressed="${on}"`);
+const feelForm = l => `<div class="feel"><p id="fq-${l.id}"><b>ครั้งนี้รู้สึกยังไง</b></p>
+    <div class="feelrow" role="group" aria-labelledby="fq-${l.id}">${Object.entries(FEELS).map(([k, n]) => chipBtn(n, 'feel', `${l.id}:${k}`, l.feel === k)).join('')}</div>
+    <p id="pq-${l.id}"><b>เจ็บตรงไหนไหม</b><small>เจ็บข้อต่อหรือเจ็บแปลบ ไม่นับเมื่อยกล้ามเนื้อ ไม่เจ็บก็ข้ามได้</small></p>
+    <div class="feelrow" role="group" aria-labelledby="pq-${l.id}">${Object.entries(PAINS).map(([k, n]) => chipBtn(n, 'pain', `${l.id}:${k}`, !!l.pain?.includes(k))).join('')}</div>
+    ${l.pain?.length ? '<p class="caution">พักจุดที่เจ็บ และเลี่ยงท่าที่ทำแล้วเจ็บจนกว่าจะหาย ถ้าบวม ชา เจ็บมาก หรือไม่ดีขึ้นใน 1 สัปดาห์ ควรพบแพทย์</p>' : ''}</div>`;
+const feelText = l => [FEELS[l.feel], l.pain?.length ? `เจ็บ${l.pain.map(p => PAINS[p]).join(' ')}` : ''].filter(Boolean).join(', ') || 'ยังไม่ได้บันทึก';
+const feelBox = l => `<details class="feelbox" ${ui.feelOpen === l.id ? 'open' : ''}><summary>ความรู้สึก: ${feelText(l)}</summary>${feelForm(l)}</details>`;
 
 const logList = log => `<ol class="plan">${log.items.map(it => {
   const ex = L.exById[it.ex];
@@ -207,11 +216,13 @@ function advices() {
   return TRACKS.flatMap(t => {
     const ex = L.currentExercise(t.id, state);
     const a = ex && L.advice(ex.id, state.logs);
+    if (a === 'hold') return [{ a, ex }];
     const to = a && L.neighbor(ex.id, a === 'up' ? 1 : -1, state.profile.equipment, 3);
     return to ? [{ a, ex, to }] : [];
   });
 }
-const adviceHTML = list => list.map(({ a, ex, to }) => `
+const adviceHTML = list => list.map(({ a, ex, to }) => a === 'hold' ? `
+  <div class="advice"><p><b>อยู่ท่าเดิมอีกครั้ง</b><br>${ex.name} ถึงเป้าแล้ว แต่ครั้งล่าสุดบันทึกว่าหนักหรือเจ็บ ทำให้สบายขึ้นก่อนค่อยขยับ</p></div>` : `
   <div class="advice"><p><b>${a === 'up' ? 'พร้อมขยับขั้น' : 'ลองถอยหนึ่งขั้น'}</b><br>
   ${a === 'up' ? `${ex.name} ถึงเป้าครบทุกเซต 2 ครั้งติดกัน` : `${ex.name} ยังไม่ถึงเป้าขั้นต่ำ 2 ครั้งติดกัน`}</p>
   ${btn(`เปลี่ยนเป็น ${to.name}`, 'setcur', to.id, '', `data-key="adv-${to.id}"`)}</div>`).join('');
@@ -265,7 +276,7 @@ function dayBody(date) {
     <option value="">ตามตารางประจำสัปดาห์</option><option value="rest" ${o === 'rest' ? 'selected' : ''}>พัก</option>
     ${Object.entries(SESSIONS).map(([k, x]) => `<option value="${k}" ${o === k ? 'selected' : ''}>${x.name}</option>`).join('')}</select></label>`;
   let body;
-  if (logs.length) body = logs.map((l, i) => `${i ? `<h3>${SESSIONS[l.type].name}</h3>` : ''}${logList(l)}${btn('ลบบันทึกนี้', 'dellog', l.id, 'quiet')}`).join('');
+  if (logs.length) body = logs.map((l, i) => `${i ? `<h3>${SESSIONS[l.type].name}</h3>` : ''}${logList(l)}${feelBox(l)}${btn('ลบบันทึกนี้', 'dellog', l.id, 'quiet')}`).join('');
   else if (!type) body = date < now ? '<p>เลือกโปรแกรมด้านล่างถ้าต้องการบันทึกย้อนหลัง</p>' : date < state.program.start ? '<p>โปรแกรมยังไม่เริ่ม</p>' : '<p>ให้ร่างกายฟื้นตัว เดินเล่นหรือทำกิจกรรมเบาๆ ได้ตามสบาย</p>';
   else body = `${date > now ? '' : btn(date === now ? 'เริ่มฝึก' : 'บันทึกย้อนหลัง', 'start', date, 'primary big')}${planList(items, type === 'mobility')}`;
   return `<div class="dayhead"><p>${longDate(date)}</p>${wk >= 1 && wk <= 12 ? `<span class="pill">สัปดาห์ ${wk} / 12</span>` : ''}</div>
@@ -286,6 +297,11 @@ function focusHTML() {
   return `<section class="card focusbox"><p class="goalhead"><b>ครบรอบเน้น ${name} 6 สัปดาห์</b></p>
     <p>ฝึกไป ${r.days} จาก ${r.target} วัน<br>${result}</p><p class="hint">${tip}</p>
     <div class="row">${btn('เน้นต่ออีก 6 สัปดาห์', 'refocus', '', 'primary')}${btn('กลับไปแบบสมดุล', 'balance')}${change}</div></section>`;
+}
+
+function painHTML() {
+  const p = L.repeatPain(state.logs);
+  return p.length ? `<div class="advice"><p><b>เจ็บ${p.map(k => PAINS[k]).join('และ')}ซ้ำ</b><br>บันทึกไว้อย่างน้อย 2 จาก 3 ครั้งล่าสุด ลองพัก เปลี่ยนเป็นท่าที่ง่ายลง หรือข้ามท่าที่ทำแล้วเจ็บ ถ้าไม่ดีขึ้นใน 1 สัปดาห์ ควรพบแพทย์</p></div>` : '';
 }
 
 const BACKUP_EVERY = 6; // เตือนเมื่อฝึกครบเท่านี้โดยยังไม่ได้สำรอง
@@ -314,6 +330,7 @@ function viewHome() {
     <div class="card"><dt>ฝึกความแข็งแรงแล้ว</dt><dd>${p.strength}<small> / ${p.total.strength}</small></dd></div>
     <div class="card"><dt>Mobility แล้ว</dt><dd>${p.mobility}<small> / ${p.total.mobility}</small></dd></div></dl>
   ${p.ended ? `<div class="advice"><p><b>ครบ 12 สัปดาห์แล้ว</b><br>เริ่มนับรอบใหม่ได้เลย ประวัติและท่าปัจจุบันยังอยู่ครบ</p>${btn('เริ่มรอบใหม่วันนี้', 'renew')}</div>` : ''}
+  ${painHTML()}
   ${backupHTML()}
   ${focusHTML()}
   ${adviceHTML(advices())}
@@ -468,7 +485,7 @@ function viewWorkout() {
 function viewSummary(log) {
   const min = Math.max(1, Math.round((log.endedAt - log.startedAt) / 60000)), sets = log.items.reduce((n, i) => n + i.sets.length, 0);
   return `<main class="summary"><h1>ฝึกเสร็จแล้ว</h1><p class="lead">${SESSIONS[log.type].name}, ${sets} เซต ใน ${min} นาที</p>
-    ${logList(log)}${log.type === 'mobility' ? '' : adviceHTML(advices().filter(x => log.items.some(i => i.ex === x.ex.id)))}${btn('เสร็จสิ้น', 'closesum', '', 'primary big')}</main>`;
+    ${feelForm(log)}${logList(log)}${log.type === 'mobility' ? '' : adviceHTML(advices().filter(x => log.items.some(i => i.ex === x.ex.id)))}${btn('เสร็จสิ้น', 'closesum', '', 'primary big')}</main>`;
 }
 
 // ---------- เสียงและหน้าจอไม่ดับ ----------
@@ -533,6 +550,16 @@ const actions = {
   track(id) { ui.track = id; },
   setcur(id) { state.current[L.exById[id].track] = id; },
   async dellog(id) { if (await ask('ลบบันทึกการฝึกนี้? กู้คืนไม่ได้', 'ลบบันทึก')) state.logs = state.logs.filter(l => l.id !== id); },
+  feel(v) { // กดซ้ำเพื่อยกเลิก
+    const [id, k] = v.split(':'), l = state.logs.find(x => x.id === id);
+    ui.feelOpen = id;
+    if (l.feel === k) delete l.feel; else l.feel = k;
+  },
+  pain(v) {
+    const [id, k] = v.split(':'), l = state.logs.find(x => x.id === id), p = l.pain || [];
+    ui.feelOpen = id;
+    l.pain = p.includes(k) ? p.filter(x => x !== k) : [...p, k];
+  },
   work() { unlockAudio(); toWork(); return true; },
   val(n) { const a = state.active; a.value = Math.max(0, Math.min(9999, a.value + +n)); },
   hold() {
@@ -557,7 +584,7 @@ const actions = {
     if (await ask(any ? 'จบการฝึกตอนนี้? เซตที่ทำแล้วจะถูกบันทึกไว้' : 'ออกจากการฝึก? ยังไม่มีเซตที่บันทึก', any ? 'จบและบันทึก' : 'ออก') && state.active) finish();
     return true;
   },
-  closesum() { ui.summary = null; ui.tab = 'home'; ui.day = today(); setMonth(ui.day); return true; },
+  closesum() { ui.summary = null; ui.feelOpen = null; ui.tab = 'home'; ui.day = today(); setMonth(ui.day); return true; },
   export() {
     state.backedUp = Date.now();
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ ...state, active: null }, null, 2)], { type: 'application/json' }));
